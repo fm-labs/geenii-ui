@@ -1,18 +1,18 @@
 import React from 'react'
 import CompletionChatPage from '@/app/chat/completion-chat-page.tsx'
-import McpServersPage from '@/app/mcp-servers/mcp-servers-page.tsx'
-import DockerCatalogPage from '@/app/mcp-servers/docker-catalog-page.tsx'
 import CompletionsPage from '@/app/completion/completions-page.tsx'
-import { AssistantChatsPage } from '@/app/assistants/assistant-chats-page.tsx'
-import SettingsPage from '@/app/settings/settings-page.tsx'
 import { NotFoundError } from '@/features/errors/not-found-error.tsx'
 import FlowsPage from '@/app/flows/flows-page.tsx'
 import AudioPage from '@/app/aiassist/audio-page.tsx'
-import WelcomeScreen from '@/app/welcome/WelcomeScreen.tsx'
 import ToolsPage from '@/app/tools/tools.page.tsx'
+import AgentPage from '@/app/agents/agent-page.tsx'
+import XchatDemoPage1 from '@/app/xchat/xchat-demo-page-1.tsx'
+import CatalogPage from '@/app/catalog/catalog-page.tsx'
+import ConsolePage from '@/app/console/console-page.tsx'
+import ConfigurePage from '@/app/console/configure-page.tsx'
+import SystemPage from '@/app/console/system-page.tsx'
+import LauncherPage from '@/app/launcher/launcher-page.tsx'
 import AppPage from '@/app/apps/app-page.tsx'
-import AppsPage from '@/app/apps/apps-page.tsx'
-import DashboardPage from '@/app/dashboard/dashboard.page.tsx'
 
 
 
@@ -56,68 +56,92 @@ const AppRouter = () => {
     }
   }, [])
 
-  const routes: Route[] = [
-    {
-      path: '/',
-      element: <DashboardPage />,
-    },
-    {
-      path: '/chat',
-      element: <CompletionChatPage />,
-    },
-    {
-      path: '/completions',
-      element: <CompletionsPage />,
-    },
-    {
-      path: '/agents',
-      element: <AssistantChatsPage />,
-    },
-    {
-      path: '/tools',
-      element: <ToolsPage />,
-    },
-    {
-      path: '/mcp',
-      element: <McpServersPage />,
-    },
-    {
-      path: '/mcp/docker',
-      element: <DockerCatalogPage />,
-    },
-    {
-      path: '/flows',
-      element: <FlowsPage />,
-    },
-    {
-      path: '/audio',
-      element: <AudioPage />,
-    },
-    // {
-    //   path: '/wschat',
-    //   element: <WsChat />,
-    // },
-    // {
-    //   path: '/wizards',
-    //   element: <WizardsPage />,
-    // },
-    // {
-    //   path: '/wizard',
-    //   element: <WizardApp />,
-    // },
-    {
-      path: '/settings',
-      element: <SettingsPage />,
-    },
-    {
-      path: '/apps',
-      element: <AppsPage />,
-    },
-    {
-      path: '/apps/:appId',
-      element: <AppPage />,
-    },
-  ]
+  const routes = React.useMemo(() => {
+    const routes: Route[] = [
+      {
+        path: '/',
+        element: <LauncherPage />,
+      },
+      {
+        path: '/chat',
+        element: <CompletionChatPage />,
+      },
+      {
+        path: '/completions',
+        element: <CompletionsPage />,
+      },
+      {
+        path: '/agents',
+        element: <LauncherPage />,
+      },
+      {
+        path: '/project',
+        element: <LauncherPage />,
+      },
+      {
+        path: '/agents/:name',
+        element: <AgentPage />,
+      },
+      {
+        path: '/agents/:name/:contextId',
+        element: <AgentPage />,
+      },
+      {
+        path: '/apps',
+        element: <LauncherPage />,
+      },
+      {
+        path: '/apps/:appId',
+        element: <AppPage />,
+      },
+      {
+        path: '/flows',
+        element: <FlowsPage />,
+      },
+      {
+        path: '/audio',
+        element: <AudioPage />,
+      },
+      {
+        path: '/console/catalog/:section',
+        element: <CatalogPage />,
+      },
+      {
+        path: '/console/configure/:section',
+        element: <ConfigurePage />,
+      },
+      {
+        // deep link to one item of a section, e.g. an agent's configuration
+        path: '/console/configure/:section/:item',
+        element: <ConfigurePage />,
+      },
+      {
+        path: '/console/configure/:section/:item/:action',
+        element: <ConfigurePage />,
+      },
+      {
+        path: '/console/system/:section',
+        element: <SystemPage />,
+      },
+      {
+        path: '/console/playground/completions',
+        element: <CompletionChatPage />,
+      },
+      {
+        path: '/console/playground/tools',
+        element: <ToolsPage />,
+      },
+      {
+        path: '/console/playground/xchat',
+        element: <XchatDemoPage1 />,
+      },
+      {
+        path: '/console',
+        element: <ConsolePage />,
+      },
+    ]
+    return routes
+  }, [])
 
   const parseUrl = (url: string) => {
     const [path, queryString] = url.split('?')
@@ -174,7 +198,7 @@ const AppRouter = () => {
       path: 'not-found',
       element: <NotFoundError />,
     }
-  }, [match, routes])
+  }, [match])
 
   // const currentRoute = React.useMemo(() => {
   //   return {

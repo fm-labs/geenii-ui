@@ -1,6 +1,7 @@
 import React from 'react'
-import { AppContext } from '../../context/AppContext.tsx'
+import { AppContext } from '../../context/app-context.tsx'
 import TauriUpdaterPanelItem from '@/components/tauri/TauriUpdaterPanelItem.tsx'
+import TauriServicesPanelItem from '@/components/tauri/TauriServicesPanelItem.tsx'
 import TauriSettingsPanelItem from '@/components/tauri/TauriSettingsPanelItem.tsx'
 import { TauriPanelProvider, useTauriPanel } from '@/components/tauri/TauriPanelContext.tsx'
 
@@ -13,8 +14,9 @@ const TauriPanel = () => {
 
   return (
     <TauriPanelProvider>
-      <div className={'TauriPanel fixed w-full left-0 bottom-0 p-2 pe-3'} style={{zIndex: 10000 }}>
-        <div className={'flex space-x-2 justify-end text-sm'}>
+      <div className={'TauriPanel fixed right-0 bottom-0 p-2 pe-3'} style={{zIndex: 10000 }}>
+        <div className={'flex items-center gap-1 justify-end text-sm'}>
+          <TauriServicesPanelItem />
           <TauriUpdaterPanelItem />
           {/*<TauriSettingsPanelItem />*/}
         </div>

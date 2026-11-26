@@ -1,10 +1,10 @@
 import React from 'react'
-import Layout from '@/components/layout/layout.tsx'
+import MainLayout from '@/components/layout/main-layout.tsx'
 import MainContent from '@/components/layout/main-content.tsx'
 import Header from '@/components/header.tsx'
 import { Button } from '@/components/ui/button.tsx'
 
-//import flowData from './data/example-flow1.json'
+import exampleFlowData from './data/example-flow1.json'
 import JsonView from "@/components/json-view.tsx";
 import { FlowgraphProvider } from '@/app/flows/components/flowgraph-provider.tsx'
 import FlowgraphCanvas from '@/app/flows/components/flowgraph-canvas.tsx'
@@ -17,7 +17,7 @@ import FlowgraphEditor from '@/app/flows/components/flowgraph-editor.tsx'
 import FlowgraphSelectedNode from '@/app/flows/components/flowgraph-selected-node.tsx'
 
 const FlowsPage = () => {
-  const [flowData, setFlowData] = React.useState<any>(null)
+  const [flowData, setFlowData] = React.useState<any>(exampleFlowData)
 
   if (!flowData) {
     // Load flow data from local JSON file

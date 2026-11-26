@@ -11,7 +11,7 @@ export const OLLAMA_API_URL = import.meta.env.VITE_OLLAMA_API_URL  || 'http://lo
 
 export const FEATURE_AI_ENABLED = import.meta.env.VITE_FEATURE_AI_ENABLED === 'true' || false;
 export const FEATURE_COMPLETION_ENABLED = import.meta.env.VITE_FEATURE_COMPLETION_ENABLED === 'true' || false;
-export const FEATURE_QUICKGEN_BUTTONS_ENABLED = import.meta.env.VITE_FEATURE_FEATURE_QUICKGEN_BUTTONS_ENABLED === 'true' || false;
+export const FEATURE_QUICKGEN_BUTTONS_ENABLED = import.meta.env.VITE_FEATURE_QUICKGEN_BUTTONS_ENABLED === 'true' || false;
 export const FEATURE_CHAT_ENABLED = import.meta.env.VITE_FEATURE_CHAT_ENABLED === 'true' || false;
 export const FEATURE_CHAT_FILES_ENABLED = import.meta.env.VITE_FEATURE_CHAT_FILES_ENABLED === 'true' || false;
 export const FEATURE_CHAT_TOOLS_ENABLED = import.meta.env.VITE_FEATURE_CHAT_TOOLS_ENABLED === 'true' || false;
@@ -22,32 +22,20 @@ export const FEATURE_VOICE_TRANSCRIPTION_ENABLED = import.meta.env.VITE_FEATURE_
 export const FEATURE_AGENTS_ENABLED = import.meta.env.VITE_FEATURE_AGENTS_ENABLED === 'true' || false;
 export const FEATURE_MCP_ENABLED = import.meta.env.VITE_FEATURE_MCP_ENABLED === 'true' || false;
 export const FEATURE_TOOLS_ENABLED = import.meta.env.VITE_FEATURE_TOOLS_ENABLED === 'true' || false;
-export const FEATURE_APPS_ENABLED = import.meta.env.VITE_FEATURE_APPS_ENABLED === 'true' || false;
 export const FEATURE_FLOWS_ENABLED = import.meta.env.VITE_FEATURE_FLOWS_ENABLED === 'true' || false;
-export const FEATURE_SETTINGS_ENABLED = import.meta.env.VITE_FEATURE_SETTINGS_ENABLED === 'true' || false;
+export const FEATURE_CONSOLE_ENABLED = import.meta.env.VITE_FEATURE_CONSOLE_ENABLED === 'true' || false;
 export const FEATURE_MESSAGE_INBOX_ENABLED = import.meta.env.VITE_FEATURE_MESSAGE_INBOX_ENABLED === 'true' || false;
 
 export const FEATURE_TAURI_ENABLED = import.meta.env.VITE_FEATURE_TAURI_ENABLED === 'true' || false;
 export const FEATURE_TAURI_XAPI_ENABLED = import.meta.env.VITE_FEATURE_TAURI_XAPI_ENABLED === 'true' || false;
 export const FEATURE_TAURI_TITLEBAR_ENABLED = import.meta.env.VITE_FEATURE_TAURI_TITLEBAR_ENABLED === 'true' || false;
 
+
+export const FEATURE_APPS_ENABLED = import.meta.env.VITE_FEATURE_APPS_ENABLED === 'true' || false;
+export const FEATURE_APPS_MARKETPLACE = import.meta.env.VITE_FEATURE_APPS_MARKETPLACE === 'true' || false;
+
 export const CHAT_TYPEWRITER_ENABLED = import.meta.env.VITE_CHAT_TYPEWRITER_ENABLED === 'true' || false;
 
-export const AVAILABLE_MODELS = [
-  'ollama:qwen3:8b',
-  'ollama:mistral:latest',
-  'ollama:llama3.2:3b',
-  'ollama:llama3.2:latest',
-  'ollama:llama3.1:latest',
-  'ollama:llama3:latest',
-  'ollama:llama2:latest',
-  'openai:gpt-4',
-  'openai:gpt-4o-mini',
-  'openai:gpt-3.5-turbo',
-  'geenii:bot:default',
-  'geenii:bot:mac',
-  'geenii:bot:coding',
-]
 export const PROMPT_INPUT_SUGGESTIONS = [
   'What is the meaning of life?',
   'Tell me a joke',
