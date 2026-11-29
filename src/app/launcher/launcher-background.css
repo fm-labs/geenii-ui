@@ -1,0 +1,100 @@
+/*
+ * Aurora background for the launcher: a few large, heavily blurred blobs drifting slowly.
+ * One blob follows the active color scheme (--primary), the others add fixed violet / teal / rose hues.
+ */
+.launcher-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  --aurora-opacity: 0.35;
+  --aurora-blur: 90px;
+}
+
+.dark .launcher-aurora {
+  --aurora-opacity: 0.28;
+}
+
+.launcher-aurora__blob {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: var(--aurora-opacity);
+  filter: blur(var(--aurora-blur));
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.launcher-aurora__blob--1 {
+  top: -15vh;
+  left: -10vw;
+  width: 55vw;
+  height: 55vw;
+  background: var(--primary);
+  animation-name: launcher-aurora-1;
+  animation-duration: 28s;
+}
+
+.launcher-aurora__blob--2 {
+  top: 20vh;
+  right: -15vw;
+  width: 50vw;
+  height: 50vw;
+  background: oklch(0.62 0.22 295);
+  animation-name: launcher-aurora-2;
+  animation-duration: 34s;
+}
+
+.launcher-aurora__blob--3 {
+  bottom: -25vh;
+  left: 15vw;
+  width: 45vw;
+  height: 45vw;
+  background: oklch(0.7 0.14 180);
+  animation-name: launcher-aurora-3;
+  animation-duration: 40s;
+}
+
+.launcher-aurora__blob--4 {
+  top: 35vh;
+  left: 30vw;
+  width: 30vw;
+  height: 30vw;
+  background: oklch(0.68 0.2 10);
+  opacity: calc(var(--aurora-opacity) * 0.7);
+  animation-name: launcher-aurora-4;
+  animation-duration: 46s;
+}
+
+@keyframes launcher-aurora-1 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(25vw, 15vh) scale(1.15); }
+  100% { transform: translate(10vw, 35vh) scale(0.95); }
+}
+
+@keyframes launcher-aurora-2 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-20vw, -15vh) scale(0.9); }
+  100% { transform: translate(-35vw, 10vh) scale(1.1); }
+}
+
+@keyframes launcher-aurora-3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30vw, -20vh) scale(1.2); }
+  100% { transform: translate(-10vw, -35vh) scale(1); }
+}
+
+@keyframes launcher-aurora-4 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-25vw, 20vh) scale(1.3); }
+  100% { transform: translate(20vw, -15vh) scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher-aurora__blob {
+    animation: none;
+  }
+}
