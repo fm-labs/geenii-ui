@@ -93,8 +93,41 @@
   100% { transform: translate(20vw, -15vh) scale(0.85); }
 }
 
+/*
+ * Gradient drift: one oversized multi-stop gradient whose position slowly pans back and forth.
+ * Starts and ends on --primary so it follows the active color scheme.
+ */
+.launcher-gradient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background: linear-gradient(
+    120deg,
+    var(--primary),
+    oklch(0.62 0.22 295),
+    oklch(0.7 0.14 180),
+    oklch(0.68 0.2 10),
+    var(--primary)
+  );
+  background-size: 400% 400%;
+  animation: launcher-gradient-drift 30s ease-in-out infinite alternate;
+}
+
+.dark .launcher-gradient {
+  opacity: 0.22;
+}
+
+@keyframes launcher-gradient-drift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 30%; }
+  100% { background-position: 50% 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .launcher-aurora__blob {
+  .launcher-aurora__blob,
+  .launcher-gradient {
     animation: none;
   }
 }

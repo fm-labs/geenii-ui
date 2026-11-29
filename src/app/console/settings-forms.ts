@@ -1,6 +1,7 @@
 import { RJSFSchema } from '@rjsf/utils'
 import { COLOR_SCHEMES, DEFAULT_COLOR_SCHEME } from '@/components/color-schemes.ts'
 import ColorSchemeWidget from '@/app/console/components/color-scheme-widget.tsx'
+import { DEFAULT_LAUNCHER_BACKGROUND, LAUNCHER_BACKGROUNDS } from '@/app/launcher/launcher-settings.ts'
 
 /** PROFILE SETTINGS **/
 const profileSettingsSchema: RJSFSchema = {
@@ -138,8 +139,32 @@ const audioSettingsUiSchema = {
   autoGainControl: { "ui:widget": "checkbox" },
 };
 
+/** LAUNCHER SETTINGS **/
+const launcherSettingsSchema: RJSFSchema = {
+  title: "Launcher Settings",
+  type: "object",
+  properties: {
+    background: {
+      type: "string",
+      title: "Background",
+      enum: LAUNCHER_BACKGROUNDS.map((b) => b.value),
+      default: DEFAULT_LAUNCHER_BACKGROUND,
+    },
+  },
+};
+
+const launcherSettingsUiSchema = {
+  background: {
+    "ui:widget": "select",
+    "ui:options": {
+      enumOptions: LAUNCHER_BACKGROUNDS,
+    },
+  },
+};
+
 
 export const settingsForms = {
+  "launcher": [launcherSettingsSchema, launcherSettingsUiSchema],
   "appearance": [appearanceSettingsSchema, appearanceSettingsUiSchema],
   "profile": [profileSettingsSchema, profileSettingsUiSchema],
   "audio": [audioSettingsSchema, audioSettingsUiSchema],

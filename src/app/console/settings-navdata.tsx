@@ -5,6 +5,7 @@ import {
   InfoIcon,
   PackageIcon,
   PaletteIcon,
+  RocketIcon,
   ServerIcon,
   UserIcon,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ export const data = {
   nav: [
     { name: 'Profile', icon: UserIcon },
     { name: 'Appearance', icon: PaletteIcon },
+    { name: 'Launcher', icon: RocketIcon },
     //{ name: "Default Models", icon: BrainIcon },
     //{ name: 'Models', icon: BrainIcon },
     //{ name: 'Tools', icon: HammerIcon },

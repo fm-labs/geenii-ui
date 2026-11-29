@@ -25,6 +25,7 @@ import Header from '@/components/header.tsx'
 import AudioSettings from '@/app/console/components/audio-settings.tsx'
 import { data } from '@/app/console/settings-navdata.tsx'
 import { useTheme } from '@/components/theme-provider.tsx'
+import { cacheLauncherSettings } from '@/app/launcher/launcher-settings.ts'
 
 
 const DisabledFeatureSettingsView = () => {
@@ -50,6 +51,8 @@ const UserSettingsView = () => {
     switch (activeTab) {
       case "Appearance":
         return <SettingsFormView key="appearance" namespace="appearance" schema={settingsForms["appearance"][0]} uiSchema={settingsForms["appearance"][1]} onSaved={setAppearance} />;
+      case "Launcher":
+        return <SettingsFormView key="launcher" namespace="launcher" schema={settingsForms["launcher"][0]} uiSchema={settingsForms["launcher"][1]} onSaved={cacheLauncherSettings} />;
       case "Profile":
         return <SettingsFormView key="profile" namespace="profile" schema={settingsForms["profile"][0]} uiSchema={settingsForms["profile"][1]} />;
       // case "Default Models":

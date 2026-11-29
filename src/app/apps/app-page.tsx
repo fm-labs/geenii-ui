@@ -1,15 +1,12 @@
 import React, { IframeHTMLAttributes } from 'react'
 import {
-  ArrowLeftIcon,
   ExternalLinkIcon,
   InfoIcon,
   RefreshCwIcon,
   ScrollTextIcon,
   SettingsIcon,
-  SquareArrowLeftExit, SquareArrowLeftExitIcon, XIcon,
+  XIcon,
 } from 'lucide-react'
-import MainLayout from '@/components/layout/main-layout.tsx'
-import MainContent from '@/components/layout/main-content.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
