@@ -1,5 +1,5 @@
 {
-  "version": "v0.4.1",
+  "version": "v0.4.2",
   "url": "https://github.com/fm-labs/geenii/releases/download/{version}/geenii-{target}-{version}.tar.gz",
   "binary": "geenii/geenii",
   "args": [
@@ -13,8 +13,8 @@
   "port": 33311,
   "sha256": {
     "darwin-amd64": "",
-    "darwin-arm64": "afa2cd242b4244b8ef1da60822c347e9feb89a84b8abccabbc2b50ad6d2cea17",
-    "linux-amd64": "ba315e5e0b1f09611fbc809165dff1ea07fd746e99f75b10db80772df9d9e9b7",
-    "linux-arm64": "e4774dbfa872326b485639878fd4f6d3db94e554581616115547325405ebb0a2"
+    "darwin-arm64": "0de2b509beacf2ea22f810e65771f0e744a941ec81e46d4ff4d6de2e3d05fb5c",
+    "linux-amd64": "841b4460b52c336e55503bd45bca516e71ab039d88ea7b873bf5842f5de15c6c",
+    "linux-arm64": "674037912533006479ff8aa02ea4d583a2b2b499efd7406d0a89dedd7233b4f1"
   }
 }
