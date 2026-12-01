@@ -1,0 +1,127 @@
+# Projects
+
+A project is a folder with data, some metadata, and geenii specific actions (invoking agents on the
+folder, etc.). Projects are configured in the user settings (`projects` in `settings.json`).
+This plan covers the project workspace: the view in which a user works on one project.
+
+## Backend API
+
+Served by the geenii server, see `/openapi.json` (tag `projects`). Read from v0.4.2.
+
+| Endpoint                                        | Returns                                              | Used by          |
+|-------------------------------------------------|------------------------------------------------------|------------------|
+| `GET /api/v1/projects/`                         | `ProjectInfo[]`: id, name, path, trusted, exists     | launcher, console |
+| `GET /api/v1/projects/{project_id}`             | `ProjectDetails`: + agents, skills, mcp_servers      | workspace        |
+| `GET /api/v1/projects/{project_id}/dir?path=`   | `ProjectDir`: entries of one directory               | file tree        |
+| `GET /api/v1/projects/{project_id}/file?path=`  | `ProjectFile`: utf-8 or base64 content (max. 10 MB)  | file view        |
+| `PUT /api/v1/projects/{project_id}/file?path=`  | `ProjectFileInfo`, 201 if created                    | later (phase 3)  |
+
+What this means for the UI:
+
+- `dir` is not recursive, so the tree loads each directory when it is first expanded.
+- Entries include hidden files and are sorted by the server (directories first, then by name).
+- All paths are relative to the project directory; `""` is the project directory itself.
+- `type: "other"` entries (sockets, symlinks leading out of the project) can't be opened.
+- Entries below a symlinked directory are returned with the path of the symlink's *target*. The tree builds
+  its own paths (parent path + name), so that a linked directory and its target stay separate nodes.
+- Files of untrusted projects are not accessible (403), and missing directories are a 404. The details are
+  available in both cases, so the workspace checks them first and explains instead of requesting files.
+- `agents`, `skills` and `mcp_servers` of the details are null if the project is not accessible. Invalid definitions are
+  included, with an `error`. The values of `env` and `headers` of MCP servers are masked, so only the names are shown.
+- There are no endpoints yet to create, rename, move or delete entries (besides writing a file), to change the
+  trust of a project, or to watch for changes.
+- Project setting `readonly`: the files of the project must not be changed. Default: `true` for untrusted projects,
+  `false` for trusted ones. Set next to `trusted` in the `projects` section of the settings.json.
+  **Not in the server yet (v0.4.2):** it has to return the effective value as `readonly` in `ProjectInfo`, and reject
+  `PUT file` with a 403. Until then the UI only knows the default (`isReadonly` in `projects-api.ts`).
+
+## UI
+
+Route: `#/project/:projectId` (`#/project` stays the launcher tab).
+
+```
++---------------------------------------------------------------+
+| < [toggle]  project name   /path/to/project         [trust]   |  header
++------------------+--------------------------------------------+
+| FILES   [actions]|  project > dir > file                      |
+|  > .geenii       |--------------------------------------------|
+|  v src           ||                                           |
+|      main.py     ||  content area                             |
+|    HELLO.md      ||  (tabs: overview, open files)             |
++------------------+--------------------------------------------+
+                   ^ draggable separator
+```
+
+Files, in `src/app/projects/`:
+
+| File                    | Content                                                                   |
+|-------------------------|---------------------------------------------------------------------------|
+| `projects-api.ts`       | API types, URL helpers, `useProject`, `useProjectFile`                    |
+| `use-project-tree.ts`   | Tree state: loaded directories, expanded paths, lazy loading, refresh      |
+| `project-file-tree.tsx` | The tree itself: rows, icons, keyboard navigation, toolbar                |
+| `project-layout.tsx`    | Header slot and the two panes: resizable, collapsible (kept in localStorage) |
+| `project-content.tsx`   | Content area: tabs with the project overview and the open files           |
+| `project-definitions.tsx` | Agents, skills and MCP servers in the overview                          |
+| `file-tabs.tsx`         | Tab bar                                                                   |
+| `file-view.tsx`         | An open file: path, actions, viewer by file type, errors                  |
+| `text-view.tsx`, `code-view.css` | Text with line numbers and syntax highlighting                   |
+| `markdown-view.tsx`     | Rendered markdown                                                         |
+| `image-view.tsx`        | Images                                                                    |
+| `file-types.ts`         | File kinds, languages, link resolution                                    |
+| `project-page.tsx`      | Route element: loads the project and puts the parts together              |
+
+## Plan
+
+### Phase 1: layout and file tree
+
+- [x] Route and page for a project
+- [x] Launcher: project tiles open the workspace (their agents stay available via the agent count),
+      Enter in the search opens the first match
+- [x] 2-pane layout with header; resizable and collapsible file pane
+- [x] File tree: expand/collapse, selection, file type icons, indent guides, keyboard navigation (ARIA tree)
+- [x] File tree wired to the API: lazy loading, refresh, loading/empty/error states, retry
+- [x] Toolbar: show/hide hidden files, collapse all, refresh
+- [x] Untrusted and missing projects
+- [x] Content area: overview with the project's metadata, placeholder with the metadata of the selected file
+
+### Phase 2: view files
+
+- [x] Load the selected file; text with syntax highlighting, rendered markdown, images
+- [x] Markdown: source toggle, frontmatter, links and images relative to the file
+- [x] Fallbacks for binary, empty and too large (413) files; no highlighting above 200,000 characters, and only the
+      first 1,000,000 are shown until more is requested
+- [x] Selected file in the URL (`#/project/:projectId?file=...`), so that it survives a reload; its parent
+      directories are expanded in the tree
+- [x] Open files as tabs
+- [x] Copy and reload a file; the refresh of the tree reloads the open files, too
+- [x] Desktop app: `img-src` with `blob:` in the CSP (`tauri.conf.json`), which images need
+
+### Phase 3: edit files
+
+- [ ] Text editor with explicit save (`PUT file`), unsaved changes guard; not for read-only projects
+- [ ] New file (`PUT file` with `create_dirs`)
+- [ ] Detect changes on disk before saving (compare `modified`)
+- [ ] Rename, move, delete, new folder, upload (needs new endpoints)
+
+### Phase 4: geenii actions
+
+- [ ] Agents of the project in the workspace, chat next to the content
+- [ ] Invoke agents on a file or folder (context menu in the tree)
+- [x] Agents, skills and MCP servers defined in `.geenii`, in the overview; invalid ones with their error, all as links
+      to the file they are in. Reloaded by the refresh of the tree.
+- [ ] Git info, once `ProjectDetails` has it
+
+### Console: manage projects
+
+- [x] List of the projects (`#/console/configure/projects`)
+- [x] "Add project" popup. There is no endpoint for it yet, so it makes the entry for `~/.geenii/settings.json` to copy,
+      and checks whether the server lists the project.
+- [ ] Add, trust and remove projects from the UI (needs new endpoints, e.g. `POST /api/v1/projects/`)
+
+### Later
+
+- [ ] Virtualized tree for very large directories (e.g. an expanded `node_modules`)
+- [ ] Remember the expanded directories and open tabs per project
+- [ ] Audio, video and PDF files; download
+- [ ] Refresh on file changes (needs a watch endpoint or socket events)
+- [ ] Quick open / search in files (needs a search endpoint)

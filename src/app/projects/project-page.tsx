@@ -1,0 +1,126 @@
+import React from 'react'
+import { ArrowLeftIcon, FolderLockIcon, FolderXIcon, LockIcon, ShieldAlertIcon } from 'lucide-react'
+import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
+import { Badge } from '@/components/ui/badge.tsx'
+import { Button } from '@/components/ui/button.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
+import {
+  fileOfLocation, isAccessible, isReadonly, ProjectDetails, projectFilePath, useProject,
+} from '@/app/projects/projects-api.ts'
+import ProjectContent from '@/app/projects/project-content.tsx'
+import ProjectFileTree from '@/app/projects/project-file-tree.tsx'
+import ProjectLayout from '@/app/projects/project-layout.tsx'
+import { useProjectTree } from '@/app/projects/use-project-tree.ts'
+
+const ProjectHeader = ({ project }: { project: ProjectDetails | null }) => (
+  <>
+    <Button variant="ghost" size="icon-sm" asChild>
+      <a href="#/project" aria-label="All projects" title="All projects"><ArrowLeftIcon /></a>
+    </Button>
+    {project ? (
+      <div className="flex min-w-0 flex-1 items-baseline gap-3 pl-1">
+        <span className="truncate text-sm font-semibold tracking-tight">{project.name}</span>
+        <span className="hidden min-w-0 truncate font-mono text-xs text-muted-foreground sm:block" title={project.path}>
+          {project.path}
+        </span>
+      </div>
+    ) : <div className="flex-1" />}
+    {project && !project.exists && (
+      <Badge variant="outline"><FolderXIcon /> Not found</Badge>
+    )}
+    {project && project.exists && !project.trusted && (
+      <Badge variant="outline" className="text-amber-600 dark:text-amber-400"><ShieldAlertIcon /> Not trusted</Badge>
+    )}
+    {project && project.exists && isReadonly(project) && (
+      <Badge variant="outline" title="The files of this project must not be changed"><LockIcon /> Read-only</Badge>
+    )}
+  </>
+)
+
+/** The workspace of a project with accessible files. The active file is part of the URL. */
+const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onReload: () => void }) => {
+  const { location } = useRoute()
+  const navigate = useNavigate()
+  const tree = useProjectTree(project.id)
+  const active = fileOfLocation(location)
+  const [openFiles, setOpenFiles] = React.useState<string[]>([])
+  const [refreshKey, setRefreshKey] = React.useState(0)
+
+  // also opened by links and the browser history
+  React.useEffect(() => {
+    if (active === null) return
+    setOpenFiles((prev) => prev.includes(active) ? prev : [...prev, active])
+    tree.reveal(active)
+    // not when the tree changes: directories collapsed by the user stay collapsed
+  }, [active])
+
+  const select = (path: string | null) => {
+    if (path !== active) navigate(projectFilePath(project.id, path))
+  }
+
+  const close = (path: string) => {
+    const index = openFiles.indexOf(path)
+    setOpenFiles(openFiles.filter((p) => p !== path))
+    if (path === active) select(openFiles[index + 1] ?? openFiles[index - 1] ?? null)
+  }
+
+  const refresh = () => {
+    tree.refresh()
+    setRefreshKey((n) => n + 1)
+    onReload()
+  }
+
+  return (
+    <ProjectLayout
+      header={<ProjectHeader project={project} />}
+      side={<ProjectFileTree tree={tree} selected={active} onSelect={select} onRefresh={refresh} />}
+    >
+      <ProjectContent
+        project={project}
+        tree={tree}
+        openFiles={openFiles}
+        active={active}
+        refreshKey={refreshKey}
+        onSelect={select}
+        onClose={close}
+      />
+    </ProjectLayout>
+  )
+}
+
+const SideMessage = ({ children }: React.PropsWithChildren) => (
+  <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
+    <FolderLockIcon aria-hidden className="size-6" />
+    {children}
+  </div>
+)
+
+const ProjectView = ({ projectId }: { projectId: string }) => {
+  const { project, error, reload } = useProject(projectId)
+
+  if (project && isAccessible(project)) return <ProjectWorkspace project={project} onReload={reload} />
+
+  return (
+    <ProjectLayout
+      header={<ProjectHeader project={project} />}
+      side={project || error ? <SideMessage>No files available</SideMessage> : null}
+    >
+      {error && !project && (
+        <div className="m-6 rounded-lg border border-destructive/50 p-4 text-sm text-destructive">
+          Failed to load project: {error}
+        </div>
+      )}
+      {!error && !project && <Skeleton className="m-6 h-40 rounded-xl" />}
+      {project && <ProjectContent project={project} tree={null} openFiles={[]} active={null} refreshKey={0} onSelect={() => {}} onClose={() => {}} />}
+    </ProjectLayout>
+  )
+}
+
+const ProjectPage = () => {
+  const { params } = useRoute()
+  const projectId = decodeURIComponent(params?.projectId || '')
+  // keyed: no state is carried over to another project
+  return <ProjectView key={projectId} projectId={projectId} />
+}
+
+export default ProjectPage

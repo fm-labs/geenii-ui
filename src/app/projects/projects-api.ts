@@ -1,0 +1,217 @@
+import React from 'react'
+import { useApi } from '@/context/api-context.tsx'
+import { ProjectType } from '@/app/agents/agent-types.ts'
+
+/** An agent defined in the project. If its file is invalid, `name` is the file name and `error` is set. */
+export type ProjectAgent = {
+  name: string
+  /** Of the spec file */
+  path: string
+  label: string | null
+  description: string | null
+  model: string | null
+  tools: string[]
+  skills: string[]
+  mcp_servers: string[]
+  error: string | null
+}
+
+/** A skill defined in the project. If it is invalid, `name` is the directory name and `error` is set. */
+export type ProjectSkill = {
+  name: string
+  /** Of the SKILL.md */
+  path: string
+  description: string | null
+  triggers: string[]
+  allowed_tools: string[]
+  error: string | null
+}
+
+/** An MCP server defined in the project. If the whole file is invalid, it is the only server, named like the file. */
+export type ProjectMcpServer = {
+  name: string
+  /** Of the mcp.json */
+  path: string
+  type: string | null
+  url: string | null
+  command: string | null
+  args: string[]
+  /** Values are masked */
+  env: Record<string, string>
+  /** Values are masked */
+  headers: Record<string, string>
+  error: string | null
+}
+
+/**
+ * A project as returned by GET /api/v1/projects/{project_id}; more metadata will be added by the server.
+ * The definitions are null if the project is not accessible, and missing with older servers.
+ */
+export type ProjectDetails = ProjectType & {
+  agents?: ProjectAgent[] | null
+  skills?: ProjectSkill[] | null
+  mcp_servers?: ProjectMcpServer[] | null
+}
+
+/** "other": neither file nor directory, or a symlink leading out of the project. Symlinks have the type of their target. */
+export type ProjectEntryType = 'dir' | 'file' | 'other'
+
+export type ProjectEntry = {
+  name: string
+  /** Relative to the project directory, with symlinked parent directories resolved */
+  path: string
+  type: ProjectEntryType
+  symlink: boolean
+  /** Files only */
+  size: number | null
+  /** Unix timestamp (seconds) */
+  modified: number
+}
+
+/** Response of GET /api/v1/projects/{project_id}/dir */
+export type ProjectDir = {
+  /** Relative to the project directory, "" for the project directory itself */
+  path: string
+  entries: ProjectEntry[]
+}
+
+/** Response of GET /api/v1/projects/{project_id}/file */
+export type ProjectFile = {
+  path: string
+  size: number
+  /** Unix timestamp (seconds) */
+  modified: number
+  /** base64 for files that aren't valid UTF-8 */
+  encoding: 'utf-8' | 'base64'
+  content: string
+}
+
+/** Route of a project's workspace */
+export const projectPath = (project: Pick<ProjectType, 'id'>) => `/project/${encodeURIComponent(project.id)}`
+
+export const projectUrl = (project: Pick<ProjectType, 'id'>) => `#${projectPath(project)}`
+
+/** Route of a file in the workspace, or of the overview if it is null */
+export const projectFilePath = (projectId: string, path: string | null) => {
+  const route = projectPath({ id: projectId })
+  // slashes stay readable
+  return path ? `${route}?file=${path.split('/').map(encodeURIComponent).join('/')}` : route
+}
+
+export const projectFileUrl = (projectId: string, path: string | null) => `#${projectFilePath(projectId, path)}`
+
+/** The file of a workspace route, null for the overview */
+export const fileOfLocation = (location: string): string | null =>
+  new URLSearchParams(location.split('?')[1] ?? '').get('file') || null
+
+const projectApiPath = (projectId: string) => `/api/v1/projects/${encodeURIComponent(projectId)}`
+
+export const projectDirApiPath = (projectId: string, path: string) =>
+  `${projectApiPath(projectId)}/dir?path=${encodeURIComponent(path)}`
+
+export const projectFileApiPath = (projectId: string, path: string) =>
+  `${projectApiPath(projectId)}/file?path=${encodeURIComponent(path)}`
+
+/** Whether the files of the project are accessible */
+export const isAccessible = (project: ProjectType) => project.trusted && project.exists
+
+/** The `readonly` setting of a project that doesn't have it: untrusted projects are read-only */
+export const defaultReadonly = (trusted: boolean) => !trusted
+
+/** Whether the files of the project must not be changed */
+export const isReadonly = (project: ProjectType) => project.readonly ?? defaultReadonly(project.trusted)
+
+/** The projects configured in the user settings; null until they are loaded. */
+export const useProjects = () => {
+  const { fetchJson } = useApi()
+  const [projects, setProjects] = React.useState<ProjectType[] | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const [loading, setLoading] = React.useState(true)
+
+  /** The last projects stay while they are reloaded. Returns the new ones; null if that fails, then `error` is set */
+  const reload = React.useCallback(async (): Promise<ProjectType[] | null> => {
+    setLoading(true)
+    try {
+      const data: ProjectType[] = await fetchJson('/api/v1/projects/')
+      setProjects(data)
+      setError(null)
+      return data
+    } catch (err) {
+      console.error('Error fetching projects', err)
+      setError(err?.message || 'Unknown error')
+      return null
+    } finally {
+      setLoading(false)
+    }
+  }, [fetchJson])
+
+  React.useEffect(() => {
+    reload()
+  }, [reload])
+
+  return { projects, error, loading, reload }
+}
+
+/** The details of one project (use one instance per project) */
+export const useProject = (projectId: string) => {
+  const { fetchJson } = useApi()
+  const [project, setProject] = React.useState<ProjectDetails | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const [reloads, setReloads] = React.useState(0)
+  /** The last details stay while they are reloaded, also if that fails */
+  const reload = React.useCallback(() => setReloads((n) => n + 1), [])
+
+  React.useEffect(() => {
+    let cancelled = false
+    fetchJson(projectApiPath(projectId))
+      .then((data: ProjectDetails) => {
+        if (cancelled) return
+        setProject(data)
+        setError(null)
+      })
+      .catch((err) => {
+        console.error('Error fetching project', err)
+        if (!cancelled) setError(err?.message || 'Unknown error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [fetchJson, projectId, reloads])
+
+  return { project, error, reload }
+}
+
+/** The contents of a file; reloaded by `reload`, or when `refreshKey` changes */
+export const useProjectFile = (projectId: string, path: string, refreshKey = 0) => {
+  const { fetchJson } = useApi()
+  const [file, setFile] = React.useState<ProjectFile | null>(null)
+  const [error, setError] = React.useState<Error | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [reloads, setReloads] = React.useState(0)
+  const reload = React.useCallback(() => setReloads((n) => n + 1), [])
+
+  React.useEffect(() => {
+    let cancelled = false
+    // the last contents stay visible while they are reloaded
+    setLoading(true)
+    fetchJson(projectFileApiPath(projectId, path))
+      .then((data: ProjectFile) => {
+        if (cancelled) return
+        setFile(data)
+        setError(null)
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error(`Error fetching project file '${path}'`, err)
+        if (cancelled) return
+        setFile(null)
+        setError(err)
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [fetchJson, projectId, path, refreshKey, reloads])
+
+  return { file, error, loading, reload }
+}

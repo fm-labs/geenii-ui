@@ -1,0 +1,62 @@
+/* Prism tokens of the code view. The themes of react-syntax-highlighter are fixed to light or dark. */
+.project-code {
+  --code-comment: oklch(0.55 0.02 260);
+  --code-keyword: oklch(0.5 0.2 300);
+  --code-string: oklch(0.5 0.13 150);
+  --code-number: oklch(0.55 0.15 50);
+  --code-function: oklch(0.5 0.16 255);
+  --code-type: oklch(0.52 0.12 210);
+  --code-tag: oklch(0.53 0.19 20);
+}
+
+.dark .project-code {
+  --code-comment: oklch(0.62 0.02 260);
+  --code-keyword: oklch(0.78 0.13 305);
+  --code-string: oklch(0.8 0.13 150);
+  --code-number: oklch(0.8 0.12 65);
+  --code-function: oklch(0.78 0.11 255);
+  --code-type: oklch(0.82 0.1 205);
+  --code-tag: oklch(0.75 0.14 20);
+}
+
+.project-code .token:is(.comment, .prolog, .doctype, .cdata) {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.project-code .token:is(.keyword, .atrule, .important, .rule) {
+  color: var(--code-keyword);
+}
+
+.project-code .token:is(.string, .char, .attr-value, .regex, .inserted, .url, .code-snippet) {
+  color: var(--code-string);
+}
+
+.project-code .token:is(.number, .boolean, .constant, .symbol, .unit) {
+  color: var(--code-number);
+}
+
+.project-code .token:is(.function, .title) {
+  color: var(--code-function);
+}
+
+.project-code .token:is(.class-name, .builtin, .attr-name, .property, .key, .variable) {
+  color: var(--code-type);
+}
+
+.project-code .token:is(.tag, .selector, .deleted) {
+  color: var(--code-tag);
+}
+
+/* the attributes and values inside of a tag keep their own colors */
+.project-code .token.tag .token.punctuation {
+  color: var(--code-comment);
+}
+
+.project-code .token.bold {
+  font-weight: 600;
+}
+
+.project-code .token.italic {
+  font-style: italic;
+}
