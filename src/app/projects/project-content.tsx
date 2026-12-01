@@ -7,6 +7,7 @@ import FileTabs, { tabId, tabPanelId } from '@/app/projects/file-tabs.tsx'
 import FileView from '@/app/projects/file-view.tsx'
 import ProjectDefinitions from '@/app/projects/project-definitions.tsx'
 import ProjectGit from '@/app/projects/project-git.tsx'
+import ProjectIntegrations from '@/app/projects/project-integrations.tsx'
 import ProjectSettingsEditor from '@/app/projects/project-settings.tsx'
 import { ProjectTree, ROOT, TreeEntry } from '@/app/projects/use-project-tree.ts'
 
@@ -91,6 +92,7 @@ const ProjectOverview = ({ project, tree, hasUnsaved, onReload }: {
         <Field label="ID"><span className="font-mono text-xs">{project.id}</span></Field>
       </dl>
       <ProjectGit git={project.git} />
+      <ProjectIntegrations projectId={project.id} integrations={project.integrations} />
       <section id={SETTINGS_ID} className="flex scroll-mt-6 flex-col gap-2">
         <h2 className="text-sm font-semibold">Settings</h2>
         <ProjectSettingsEditor

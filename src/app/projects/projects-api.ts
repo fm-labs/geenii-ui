@@ -49,6 +49,19 @@ export type ProjectMcpServer = {
   error: string | null
 }
 
+/** A file or folder of an integration */
+export type IntegrationEntry = { path: string, type: 'dir' | 'file' }
+
+/** Another tool (AI assistant, editor, programming environment, ...) that has files or folders in the project directory */
+export type ProjectIntegration = {
+  id: string
+  name: string
+  /** "ai", "editor", "lang" (programming environment) or "dev" */
+  kind: string
+  /** Those it was detected by */
+  entries: IntegrationEntry[]
+}
+
 export type GitCommit = {
   hash: string
   author: string
@@ -84,12 +97,13 @@ export type GitInfo = {
 
 /**
  * A project as returned by GET /api/v1/projects/{project_id}; more metadata will be added by the server.
- * The definitions are null if the project is not accessible, and missing with older servers.
+ * The definitions and integrations are null if the project is not accessible, and missing with older servers.
  */
 export type ProjectDetails = ProjectType & {
   agents?: ProjectAgent[] | null
   skills?: ProjectSkill[] | null
   mcp_servers?: ProjectMcpServer[] | null
+  integrations?: ProjectIntegration[] | null
   /** Also null if the project directory isn't the root of a git repository or worktree */
   git?: GitInfo | null
 }
