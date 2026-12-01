@@ -343,7 +343,7 @@ const AgentChatBreadcrumbs = () => {
  * One agent: a chat with it, whose header shows the agent's short info.
  * The full capabilities (model parameters, tools, skills, instructions) open in a dialog.
  */
-const AgentView = ({ name, contextId, initialDraft }: { name: string, contextId: string, initialDraft?: string }) => {
+const AgentView = ({ name, contextId }: { name: string, contextId: string }) => {
   const { fetchJson } = useApi()
 
   const [agent, setAgent] = React.useState<AgentDetailType | null>(null)
@@ -410,7 +410,6 @@ const AgentView = ({ name, contextId, initialDraft }: { name: string, contextId:
                   <AgentChat
                     key={agent.name}
                     contextId={contextId}
-                    initialDraft={initialDraft}
                     agent={agent}
                     className="min-h-80 flex-1"
                     //header={<AgentShortInfo agent={agent} onShowDetails={() => setDetailsOpen(true)} />}

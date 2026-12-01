@@ -70,6 +70,12 @@ export const ActionMenuItems = ({ kind, groups }: { kind: keyof typeof COMPONENT
   ))
 }
 
+/** Keeps the focus where an action has moved it to, instead of returning it to where the menu was opened */
+export const keepMovedFocus = (e: Event) => {
+  const focused = document.activeElement
+  if (focused && focused !== document.body && !focused.closest('[role="menu"]')) e.preventDefault()
+}
+
 /** One context menu for many elements: its actions depend on the element it is opened on */
 export const ActionContextMenu = ({ groupsOf, onOpenChange, children }: {
   /** The actions for an element, null if it has no menu */
@@ -97,7 +103,7 @@ export const ActionContextMenu = ({ groupsOf, onOpenChange, children }: {
         {children}
       </ContextMenuTrigger>
       {groups && (
-        <ContextMenuContent className="min-w-52">
+        <ContextMenuContent className="min-w-52" onCloseAutoFocus={keepMovedFocus}>
           <ActionMenuItems kind="context" groups={groups} />
         </ContextMenuContent>
       )}

@@ -16,10 +16,8 @@ import { useChat } from '@/components/xchat/chat-context.tsx'
  * of the scroll container. Give it a height (e.g. `className="min-h-svh"`) so it can center.
  * For other layouts, compose the parts directly.
  */
-const Chat = ({ placeholder, initialDraft, empty, inputAddons, footer, className }: {
+const Chat = ({ placeholder, empty, inputAddons, footer, className }: {
   placeholder?: string
-  /** Text the input starts with */
-  initialDraft?: string
   /** Shown above the centered input while there are no messages */
   empty?: React.ReactNode
   /** Rendered in the input toolbar, e.g. <ChatVoiceInput /> */
@@ -42,7 +40,7 @@ const Chat = ({ placeholder, initialDraft, empty, inputAddons, footer, className
       )}>
         <ChatStatus />
         <ChatError />
-        <ChatInput placeholder={placeholder} initialDraft={initialDraft}>
+        <ChatInput placeholder={placeholder}>
           <ChatCommandMenu />
           {inputAddons}
         </ChatInput>

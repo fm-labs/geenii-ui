@@ -6,11 +6,9 @@ import { isTauri } from '@tauri-apps/api/core'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { MenuAction, MenuGroups, menuGroups } from '@/components/action-menu.tsx'
 import { useApi } from '@/context/api-context.tsx'
-import { useNavigate } from '@/features/routing/route-context.ts'
 import useNotification from '@/hooks/useNotification.ts'
-import { agentChatPath } from '@/app/agents/agent-types.ts'
 import { fileName, imageType } from '@/app/projects/file-types.ts'
-import { ProjectDetails, ProjectFile, projectFileApiPath } from '@/app/projects/projects-api.ts'
+import { AskAgent, ProjectDetails, ProjectFile, projectFileApiPath } from '@/app/projects/projects-api.ts'
 import { parentPath, ProjectTree, ROOT, TreeEntry } from '@/app/projects/use-project-tree.ts'
 
 export const isMac = /mac/i.test(navigator.platform)
@@ -36,9 +34,8 @@ const toBlob = (path: string, file: ProjectFile) => {
 }
 
 /** Actions that are the same for the project, its folders and its files */
-const useCommonActions = (project: ProjectDetails) => {
+const useCommonActions = (project: ProjectDetails, onAsk: ((ask: AskAgent) => void) | null) => {
   const { apiBaseUrl } = useApi()
-  const navigate = useNavigate()
   const notify = useNotification()
 
   const copy = (label: string, text: string) => {
@@ -69,8 +66,9 @@ const useCommonActions = (project: ProjectDetails) => {
     },
   } : null
 
-  /** Opens a chat with an agent of the project; TEXT is the start of the message */
-  const askAction = (text: string): MenuAction => {
+  /** Opens the chat with an agent of the project; TEXT is the start of the message */
+  const askAction = (text: string): MenuAction | null => {
+    if (!onAsk) return null
     const agents = (project.agents ?? []).filter((a) => a.error === null)
     return {
       label: 'Ask agent',
@@ -80,7 +78,7 @@ const useCommonActions = (project: ProjectDetails) => {
           label: agent.label || agent.name,
           icon: BotIcon,
           title: agent.description?.trim() || agent.name,
-          onSelect: () => navigate(agentChatPath(agent.name, text)),
+          onSelect: () => onAsk({ agent: agent.name, text }),
         }))
         : [{ label: 'No agents in this project', icon: BotIcon, disabled: true }],
     }
@@ -90,22 +88,21 @@ const useCommonActions = (project: ProjectDetails) => {
 }
 
 /** The actions of the project itself; those left out (null) are not available */
-export const useProjectActions = (project: ProjectDetails, { accessible, hasUnsaved, onNewFile, onRefresh, onSettings, onRemove }: {
-  /** Whether the files are */
-  accessible: boolean
+export const useProjectActions = (project: ProjectDetails, { hasUnsaved, onAsk, onNewFile, onRefresh, onSettings, onRemove }: {
   hasUnsaved: boolean
+  onAsk: ((ask: AskAgent) => void) | null
   onNewFile: ((dir: string) => void) | null
   onRefresh: () => void
   onSettings: () => void
   onRemove: () => void
 }): MenuGroups => {
-  const { copyActions, revealAction, askAction } = useCommonActions(project)
+  const { copyActions, revealAction, askAction } = useCommonActions(project, onAsk)
   return menuGroups(
     [
       onNewFile && { label: 'New file…', icon: FilePlusIcon, onSelect: () => onNewFile(ROOT) },
       { label: 'Refresh', icon: RefreshCwIcon, onSelect: onRefresh },
     ],
-    [accessible && askAction(`About the project \`${absolutePath(project, ROOT)}\`:\n`)],
+    [askAction(`About the project \`${absolutePath(project, ROOT)}\`:\n`)],
     [...copyActions(ROOT), project.exists && revealAction(ROOT)],
     [
       { label: 'Settings', icon: SettingsIcon, onSelect: onSettings },
@@ -122,8 +119,9 @@ export const useProjectActions = (project: ProjectDetails, { accessible, hasUnsa
 }
 
 /** The actions of the folders and files in the project */
-export const useEntryActions = (project: ProjectDetails, { tree, onSelect, onNewFile, onDuplicate }: {
+export const useEntryActions = (project: ProjectDetails, { tree, onAsk, onSelect, onNewFile, onDuplicate }: {
   tree: ProjectTree
+  onAsk: (ask: AskAgent) => void
   onSelect: (path: string) => void
   /** null if files can't be created */
   onNewFile: ((dir: string) => void) | null
@@ -131,7 +129,7 @@ export const useEntryActions = (project: ProjectDetails, { tree, onSelect, onNew
 }) => {
   const { fetchJson } = useApi()
   const notify = useNotification()
-  const { copyActions, revealAction, askAction } = useCommonActions(project)
+  const { copyActions, revealAction, askAction } = useCommonActions(project, onAsk)
 
   const download = async (path: string) => {
     try {

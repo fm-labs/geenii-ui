@@ -1,6 +1,6 @@
 import React from 'react'
 import { EllipsisIcon } from 'lucide-react'
-import { ActionMenuItems, MenuGroups } from '@/components/action-menu.tsx'
+import { ActionMenuItems, keepMovedFocus, MenuGroups } from '@/components/action-menu.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu.tsx'
 
@@ -10,7 +10,7 @@ const ProjectMenu = ({ groups }: { groups: MenuGroups }) => (
     <DropdownMenuTrigger asChild>
       <Button variant="ghost" size="icon-sm" aria-label="Project actions" title="Project actions"><EllipsisIcon /></Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="min-w-52">
+    <DropdownMenuContent align="end" className="min-w-52" onCloseAutoFocus={keepMovedFocus}>
       <ActionMenuItems kind="dropdown" groups={groups} />
     </DropdownMenuContent>
   </DropdownMenu>

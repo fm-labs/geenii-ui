@@ -9,6 +9,7 @@ import { ActionContextMenu, MenuGroups } from '@/components/action-menu.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { isMac } from '@/app/projects/project-actions.ts'
+import { PaneHeader } from '@/app/projects/project-layout.tsx'
 import { parentPath, ProjectTree, ROOT, TreeEntry } from '@/app/projects/use-project-tree.ts'
 
 const ICONS: [LucideIcon, string, string[]][] = [
@@ -121,10 +122,10 @@ const EntryRow = ({ entry, depth, open, busy, selected, menuOpen, tabStop, rowRe
       title={entry.type === 'other' ? `${entry.name} (can't be opened)` : entry.name}
       className={cn(
         rowStyle,
-        'cursor-pointer rounded-md outline-none select-none hover:bg-sidebar-accent',
+        'cursor-pointer rounded-md outline-none select-none hover:bg-accent',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-        menuOpen && 'bg-sidebar-accent ring-1 ring-ring ring-inset',
-        selected && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+        menuOpen && 'bg-accent ring-1 ring-ring ring-inset',
+        selected && 'bg-accent font-medium text-accent-foreground',
         entry.type === 'other' && 'cursor-default opacity-50',
       )}
     >
@@ -269,42 +270,47 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile, actio
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Files</h2>
-        <div className="flex items-center text-muted-foreground">
-          {onNewFile && (
-            <Button size="icon-xs" variant="ghost" aria-label="New file" title="New file" onClick={newFile}>
-              <FilePlusIcon />
-            </Button>
-          )}
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label="Hidden files"
-            aria-pressed={showHidden}
-            title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
-            onClick={() => setShowHidden((v) => !v)}
-          >
-            {showHidden ? <EyeIcon /> : <EyeOffIcon />}
+      <PaneHeader
+        title={(
+          // like the agent in the header of the chat pane
+          <h2 className="flex h-8 min-w-0 items-center gap-1.5 px-2.5 text-sm font-medium">
+            <FolderIcon aria-hidden className="size-4 shrink-0" />
+            <span className="truncate">Files</span>
+          </h2>
+        )}
+      >
+        {onNewFile && (
+          <Button size="icon-sm" variant="ghost" aria-label="New file" title="New file" onClick={newFile}>
+            <FilePlusIcon />
           </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label="Collapse all"
-            title="Collapse all"
-            disabled={tree.expanded.size === 0}
-            onClick={tree.collapseAll}
-          >
-            <CopyMinusIcon />
-          </Button>
-          <Button size="icon-xs" variant="ghost" aria-label="Refresh" title="Refresh" onClick={onRefresh}>
-            <RefreshCwIcon className={cn(loading && 'animate-spin')} />
-          </Button>
-        </div>
-      </div>
+        )}
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Hidden files"
+          aria-pressed={showHidden}
+          title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
+          onClick={() => setShowHidden((v) => !v)}
+        >
+          {showHidden ? <EyeIcon /> : <EyeOffIcon />}
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Collapse all"
+          title="Collapse all"
+          disabled={tree.expanded.size === 0}
+          onClick={tree.collapseAll}
+        >
+          <CopyMinusIcon />
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Refresh" title="Refresh" onClick={onRefresh}>
+          <RefreshCwIcon className={cn(loading && 'animate-spin')} />
+        </Button>
+      </PaneHeader>
 
       <ActionContextMenu groupsOf={menuOf} onOpenChange={setMenuOpen}>
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-4">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pt-2 pb-4">
           {(!root || (root.loading && !root.entries)) ? <TreeSkeleton /> : (
             <div role="tree" aria-label="Project files" onKeyDown={onKeyDown}>
               {rows.map((row) => {

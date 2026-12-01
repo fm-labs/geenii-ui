@@ -6,8 +6,10 @@ import { ProjectType } from '@/app/agents/agent-types.ts'
 /** An agent defined in the project. If its file is invalid, `name` is the file name and `error` is set. */
 export type ProjectAgent = {
   name: string
-  /** Of the spec file */
-  path: string
+  /** Of the spec file; null for the default agent, which has none */
+  path: string | null
+  /** The agent every project has; missing with older servers */
+  default?: boolean
   label: string | null
   description: string | null
   model: string | null
@@ -16,6 +18,9 @@ export type ProjectAgent = {
   mcp_servers: string[]
   error: string | null
 }
+
+/** A message to an agent of the project, which is prepared but not sent: `text` is its start */
+export type AskAgent = { agent: string, text: string }
 
 /** A skill defined in the project. If it is invalid, `name` is the directory name and `error` is set. */
 export type ProjectSkill = {

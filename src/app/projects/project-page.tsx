@@ -6,10 +6,11 @@ import { MenuGroups } from '@/components/action-menu.tsx'
 import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
-import { fileOfLocation, isAccessible, ProjectDetails, projectFilePath, projectPath, useProject } from '@/app/projects/projects-api.ts'
+import { AskAgent, fileOfLocation, isAccessible, ProjectDetails, projectFilePath, projectPath, useProject } from '@/app/projects/projects-api.ts'
 import DiscardDialog from '@/app/projects/discard-dialog.tsx'
 import NewFileDialog, { NewFile } from '@/app/projects/new-file-dialog.tsx'
 import { useEntryActions, useProjectActions } from '@/app/projects/project-actions.ts'
+import ProjectChat from '@/app/projects/project-chat.tsx'
 import ProjectContent, { SETTINGS_ID } from '@/app/projects/project-content.tsx'
 import ProjectFileTree from '@/app/projects/project-file-tree.tsx'
 import { GitBadge } from '@/app/projects/project-git.tsx'
@@ -66,6 +67,8 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
   const [closing, setClosing] = React.useState<string[]>([])
   /** The file that is about to be created */
   const [newFile, setNewFile] = React.useState<NewFile | null>(null)
+  /** The message that is about to be put into the chat */
+  const [ask, setAsk] = React.useState<AskAgent | null>(null)
   const [removing, setRemoving] = React.useState(false)
   const guard = useNavigationGuard(dirty.size > 0, (to) => to.split('?')[0] !== projectPath(project))
 
@@ -119,8 +122,8 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
 
   const onNewFile = project.readonly ? null : (dir: string) => setNewFile({ dir })
   const projectActions = useProjectActions(project, {
-    accessible: true,
     hasUnsaved: dirty.size > 0,
+    onAsk: setAsk,
     onNewFile,
     onRefresh: refresh,
     onSettings: () => {
@@ -131,6 +134,7 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
   })
   const { entryActions, tabActions } = useEntryActions(project, {
     tree,
+    onAsk: setAsk,
     onSelect: select,
     onNewFile,
     onDuplicate: project.readonly ? null : (source) => setNewFile({ source }),
@@ -149,7 +153,9 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
           actionsOf={(entry) => entry ? entryActions(entry) : projectActions}
         />
       )}
-      chat={null}
+      // the agent may have changed files
+      chat={<ProjectChat project={project} ask={ask} onAsked={() => setAsk(null)} onTurnEnd={refresh} />}
+      chatRequest={ask}
     >
       <ProjectContent
         project={project}
@@ -192,8 +198,8 @@ const InaccessibleProject = ({ project, onReload }: { project: ProjectDetails, o
   const navigate = useNavigate()
   const [removing, setRemoving] = React.useState(false)
   const actions = useProjectActions(project, {
-    accessible: false,
     hasUnsaved: false,
+    onAsk: null,
     onNewFile: null,
     onRefresh: onReload,
     onSettings: scrollToSettings,

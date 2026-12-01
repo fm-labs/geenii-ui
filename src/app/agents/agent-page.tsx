@@ -1,6 +1,5 @@
 import React from 'react'
 import { useRoute } from '@/features/routing/route-context.ts'
-import { draftOfLocation } from '@/app/agents/agent-types.ts'
 import AgentView from '@/app/agents/agent.view.tsx'
 
 import { ChatProvider, createAgentBackend, createEchoBackend, useChat } from '@/components/xchat'
@@ -9,7 +8,7 @@ import { useApi } from '@/context/api-context.tsx'
 
 
 const AgentPage = () => {
-  const { params, location } = useRoute()
+  const { params } = useRoute()
   const name = decodeURIComponent(params?.name || '')
   const contextId = decodeURIComponent(params?.contextId || '')
   const notify = useNotification()
@@ -22,7 +21,7 @@ const AgentPage = () => {
 
   return (
     <ChatProvider backend={backend} contextId={contextId} onError={(error) => notify.error(error)}>
-      <AgentView key={name} name={name} contextId={contextId} initialDraft={draftOfLocation(location)} />
+      <AgentView key={name} name={name} contextId={contextId} />
     </ChatProvider>
   )
 

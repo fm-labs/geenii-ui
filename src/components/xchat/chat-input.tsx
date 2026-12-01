@@ -33,8 +33,6 @@ type ChatInputProps = {
   placeholder?: string
   /** Enter submits, Shift+Enter adds a new line (default true) */
   submitOnEnter?: boolean
-  /** Text to start with; the input is focused then */
-  initialDraft?: string
   /** Add-ons rendered in the input toolbar, e.g. <ChatVoiceInput /> */
   children?: React.ReactNode
   className?: string
@@ -45,10 +43,10 @@ type ChatInputProps = {
  * and the send button becomes a stop button.
  */
 const ChatInput = (props: ChatInputProps) => {
-  const { placeholder = 'What\'s up?', submitOnEnter = true, initialDraft = '', children, className } = props
+  const { placeholder = 'What\'s up?', submitOnEnter = true, children, className } = props
   const { send, cancel } = useChatActions()
   const busy = useChat((s) => s.status === 'submitting' || s.status === 'streaming' || s.status === 'awaiting_input')
-  const [draft, setDraft] = React.useState(initialDraft)
+  const [draft, setDraft] = React.useState('')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const keyHandlers = React.useRef(new Set<ChatInputKeyHandler>())
 
@@ -59,14 +57,6 @@ const ChatInput = (props: ChatInputProps) => {
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`
   }, [draft])
-
-  // to continue after the initial draft
-  React.useEffect(() => {
-    const el = textareaRef.current
-    if (!el || !initialDraft) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [initialDraft])
 
   const submit = React.useCallback(() => {
     if (busy || !draft.trim()) return
