@@ -57,7 +57,15 @@ export const agentConfigPath = (name: string, edit = false) =>
 export const agentConfigUrl = (name: string, edit = false) => `#${agentConfigPath(name, edit)}`
 
 /** A project from the user settings, as returned by GET /api/v1/projects/ */
-export type ProjectType = { path: string, trusted: boolean, exists: boolean }
+export type ProjectType = {
+  id: string
+  name: string
+  path: string
+  trusted: boolean
+  exists: boolean
+  /** Missing with older servers; use isReadonly() */
+  readonly?: boolean | null
+}
 
 /** The project containing the agent's working dir (the innermost one for nested projects), or null. */
 export const projectOfAgent = (agent: AgentType, projects: ProjectType[]) => {

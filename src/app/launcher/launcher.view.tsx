@@ -2,12 +2,13 @@ import React from 'react'
 import { SearchIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { useApi } from '@/context/api-context.tsx'
-import { useNavigate, useRoute } from '@/app-router.tsx'
+import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
 import { agentUrl, AgentType, ProjectType } from '@/app/agents/agent-types.ts'
 import { useApps } from '@/app/apps/apps-api.ts'
 import LauncherApps, { appPageUrl, matchesAppQuery } from '@/app/launcher/launcher-apps.tsx'
 import LauncherAgents from '@/app/launcher/launcher-agents.tsx'
-import LauncherProject from '@/app/launcher/launcher-project.tsx'
+import LauncherProject, { matchesProjectQuery } from '@/app/launcher/launcher-project.tsx'
+import { projectPath } from '@/app/projects/projects-api.ts'
 import { agentTitle, useStarredAgents, visibleAgents } from '@/app/launcher/launcher-agents-shared.tsx'
 
 type LauncherTab = 'agents' | 'project' | 'apps'
@@ -96,7 +97,8 @@ const LauncherView = () => {
         const first = apps?.find((a) => matchesAppQuery(a, query))
         if (first) window.location.hash = appPageUrl(first)
       } else if (tab==='project') {
-        // projects have no page of their own yet
+        const first = projects?.find((p) => matchesProjectQuery(p, query))
+        if (first) navigate(projectPath(first))
       } else {
         const first = visibleAgents(agents, query, starred)[0]
         if (first) window.location.hash = agentUrl(first.name).slice(1)

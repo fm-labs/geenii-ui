@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { navdata } from '@/components/layout/navdata.ts'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 
 const userInitials = (name: string) => name.slice(0, 2).toUpperCase()
 

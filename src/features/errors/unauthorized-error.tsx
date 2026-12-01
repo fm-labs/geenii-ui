@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 
 export function UnauthorisedError() {
   const navigate = useNavigate()

@@ -1,6 +1,6 @@
 import React from 'react'
 import ConsoleLayout from '@/components/layout/console-layout.tsx'
-import { useRoute } from '@/app-router.tsx'
+import { useRoute } from '@/features/routing/route-context.ts'
 import { AiModelSettingsView } from '@/app/console/components/ai-model-settings-view.tsx'
 import { DockerMcpCatalogView } from '@/app/catalog/docker-mcp-catalog-view.tsx'
 

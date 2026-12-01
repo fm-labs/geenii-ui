@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useChatSessions } from '@/components/xchat/chat-session-list.tsx'
 import { NavUser } from '@/components/nav-user.tsx'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 import { navdata } from '@/components/layout/navdata.ts'
 import { storeSidebarOpenState } from '@/components/layout/xchat-layout-helper.ts'
 import { consoleNavData } from '@/components/layout/console-navdata.tsx'

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button.tsx'
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog.tsx'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 import {
   GeeAppInfo, matchesAppQuery, requestError, useAddApp, useAppIconUrl, useApps, useSetAppSetting,
 } from '@/app/apps/apps-api.ts'

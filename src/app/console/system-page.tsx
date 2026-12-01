@@ -1,6 +1,6 @@
 import React from 'react'
 import ConsoleLayout from '@/components/layout/console-layout.tsx'
-import { useRoute } from '@/app-router.tsx'
+import { useRoute } from '@/features/routing/route-context.ts'
 import Header from '@/components/header.tsx'
 import SystemInfoView from '@/app/console/components/system-info-view.tsx'
 import UserSettingsView from '@/app/console/user-settings-view.tsx'

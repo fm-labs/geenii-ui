@@ -8,6 +8,10 @@ export const consoleNavData = {
       url: '#',
       items: [
         {
+          title: 'Projects',
+          url: '#/console/configure/projects',
+        },
+        {
           title: 'Agents',
           url: '#/console/configure/agents',
           icon: BotIcon

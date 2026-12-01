@@ -1,7 +1,7 @@
 import React, { PropsWithChildren, useState } from 'react'
 import { ChatContext } from './ChatContext.tsx'
 import { UploadedFile } from '@/components/file-list'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 import { ChatMessage } from '@/app/chat/components/chat.types.ts'
 
 interface ChatContextProviderProps extends PropsWithChildren<any>{

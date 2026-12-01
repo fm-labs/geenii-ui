@@ -2,7 +2,7 @@ import React from 'react'
 import { LoaderIcon, PlayIcon, SettingsIcon, SquareIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 import {
   AppAction, GeeAppInfo, isActive, matchesAppQuery, requestError, useAppAction, useAppIconUrl,
 } from '@/app/apps/apps-api.ts'

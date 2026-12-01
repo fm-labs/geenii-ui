@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
-import { useNavigate, useRoute } from '@/app-router.tsx'
+import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
 import { GeeAppInfo, useApp, useAppIconUrl, useAppUrl, useOpenExternal } from '@/app/apps/apps-api.ts'
 import {
   AppControls, AppLog, AppStatusBadge, DaemonNotRunning, fmtUptime, Notice,

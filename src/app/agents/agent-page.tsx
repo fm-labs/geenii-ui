@@ -1,5 +1,5 @@
 import React from 'react'
-import { useRoute } from '@/app-router.tsx'
+import { useRoute } from '@/features/routing/route-context.ts'
 import AgentView from '@/app/agents/agent.view.tsx'
 
 import { ChatProvider, createAgentBackend, createEchoBackend, useChat } from '@/components/xchat'

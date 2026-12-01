@@ -1,5 +1,5 @@
 import React, { PropsWithChildren } from 'react'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 
 interface LinkProps {
   to?: string

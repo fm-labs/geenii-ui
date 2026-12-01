@@ -30,7 +30,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Switch } from '@/components/ui/switch'
-import { useNavigate } from '@/app-router.tsx'
+import { useNavigate } from '@/features/routing/route-context.ts'
 import { useChatBackend, useChatSessions } from '@/components/xchat'
 import { BackendSwitcher } from '@/components/xchat/backend-switcher.tsx'
 import { useApi } from '@/context/api-context.tsx'

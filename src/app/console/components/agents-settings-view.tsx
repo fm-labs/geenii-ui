@@ -7,7 +7,7 @@ import {
   AGENTS_CONFIG_PATH, AgentCommandType, agentConfigPath, AgentDetailType, AgentType, agentUrl, mcpServerOfTool,
   shortToolName,
 } from '@/app/agents/agent-types.ts'
-import { useNavigate, useRoute } from '@/app-router.tsx'
+import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
 import AgentConfigEditor, { AgentConfigSubmit } from '@/app/agents/components/agent-config-editor.tsx'
 import JsonView from '@/components/json-view.tsx'
 import { OutputDataMarkdown } from '@/components/output-data-markdown.tsx'

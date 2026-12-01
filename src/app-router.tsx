@@ -13,21 +13,10 @@ import ConfigurePage from '@/app/console/configure-page.tsx'
 import SystemPage from '@/app/console/system-page.tsx'
 import LauncherPage from '@/app/launcher/launcher-page.tsx'
 import AppPage from '@/app/apps/app-page.tsx'
+import ProjectPage from '@/app/projects/project-page.tsx'
+import { Route, RouteContext, RouteMatch } from '@/features/routing/route-context.ts'
 
 
-
-type Route = {
-  path: string;
-  element: React.ReactNode;
-}
-
-type RouteMatch = {
-  location: string;
-  route: Route | null;
-  params?: Record<string, string>;
-}
-
-const RouteContext = React.createContext<RouteMatch | null>(null)
 
 const AppRouter = () => {
 
@@ -77,6 +66,10 @@ const AppRouter = () => {
       {
         path: '/project',
         element: <LauncherPage />,
+      },
+      {
+        path: '/project/:projectId',
+        element: <ProjectPage />,
       },
       {
         path: '/agents/:name',
@@ -214,34 +207,6 @@ const AppRouter = () => {
   return <RouteContext.Provider value={match}>
     {currentView.element}
   </RouteContext.Provider>
-}
-
-export const useRoute = () => {
-  const route = React.useContext(RouteContext)
-  if (!route) {
-    throw new Error('useRoute must be used within a RouteContext.Provider')
-  }
-  return route
-}
-
-export const useNavigate = () => {
-  const route = React.useContext(RouteContext)
-  if (!route) {
-    throw new Error('useNavigate must be used within a RouteContext.Provider')
-  }
-
-  const navigate = (path: string) => {
-    console.log('>> Navigating to:', path)
-    window.location.hash = path // Update the URL hash
-    // Trigger a re-render of the AppRouter to match the new path
-    const event = new HashChangeEvent('hashchange', {
-      newURL: window.location.href,
-      oldURL: window.location.href,
-    })
-    window.dispatchEvent(event)
-  }
-
-  return navigate
 }
 
 export default AppRouter

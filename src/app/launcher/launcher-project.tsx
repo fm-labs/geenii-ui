@@ -5,6 +5,7 @@ import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { agentUrl, AgentType, projectOfAgent, ProjectType } from '@/app/agents/agent-types.ts'
 import { AgentIcon, agentTitle } from '@/app/launcher/launcher-agents-shared.tsx'
+import { isReadonly, projectUrl } from '@/app/projects/projects-api.ts'
 
 /** The last segment of the project path, e.g. "geenii" for "/Users/me/workspaces/geenii" */
 export const projectName = (project: ProjectType) =>
@@ -61,16 +62,17 @@ const ProjectAgents = ({ project, agents }: { project: ProjectType, agents: Agen
   </div>
 )
 
-/** A project tile, styled like the app and agent tiles; clicking it lists the project's agents */
+/** A project tile, styled like the app and agent tiles; clicking it opens the project, its agent count lists the project's agents */
 const ProjectTile = ({ project, agents }: { project: ProjectType, agents: AgentType[] }) => {
   const Icon = project.exists ? FolderIcon : FolderXIcon
-  const status = !project.exists ? 'directory not found' : !project.trusted ? 'not trusted' : null
+  const status = !project.exists ? 'directory not found'
+    : [!project.trusted && 'not trusted', isReadonly(project) && 'read-only'].filter(Boolean).join(', ')
   return (
     <PopoverPrimitive.Root>
-      <PopoverPrimitive.Trigger asChild>
-        <button
-          type="button"
-          className="group flex w-36 flex-col items-center gap-2 rounded-2xl p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <div className="group flex w-36 flex-col items-center">
+        <a
+          href={projectUrl(project)}
+          className="flex max-w-full flex-col items-center gap-2 rounded-2xl p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={`${project.path}${status ? ` (${status})` : ''}`}
         >
           <div className="relative">
@@ -93,11 +95,17 @@ const ProjectTile = ({ project, agents }: { project: ProjectType, agents: AgentT
           <span className={cn('line-clamp-2 max-w-full text-center text-sm leading-tight break-words', !project.exists && 'text-muted-foreground')}>
             {projectName(project)}
           </span>
-          <span className="-mt-1.5 text-xs text-muted-foreground tabular-nums">
+        </a>
+        <PopoverPrimitive.Trigger asChild>
+          <button
+            type="button"
+            title={`Agents of ${projectName(project)}`}
+            className="rounded-full px-2 py-0.5 text-xs text-muted-foreground tabular-nums outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted data-[state=open]:text-foreground"
+          >
             {agents.length === 1 ? '1 agent' : `${agents.length} agents`}
-          </span>
-        </button>
-      </PopoverPrimitive.Trigger>
+          </button>
+        </PopoverPrimitive.Trigger>
+      </div>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           side="bottom"

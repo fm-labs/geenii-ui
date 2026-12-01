@@ -1,5 +1,5 @@
 // https://react-syntax-highlighter.github.io/react-syntax-highlighter/demo/prism.html
-import Markdown from 'react-markdown'
+import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import React from 'react'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
@@ -9,7 +9,12 @@ const prismStyle = a11yDark
 // GitHub-flavored markdown: tables, strikethrough, task lists, autolinks
 const remarkPlugins = [remarkGfm]
 
-export const OutputDataMarkdown = ({ data, showCursor }: { data: string, showCursor?: boolean }) => {
+export const OutputDataMarkdown = ({ data, showCursor, components }: {
+  data: string
+  showCursor?: boolean
+  /** Renderers of elements, in addition to the one for code */
+  components?: Components
+}) => {
   return (
     <Markdown
       remarkPlugins={remarkPlugins}
@@ -33,6 +38,7 @@ export const OutputDataMarkdown = ({ data, showCursor }: { data: string, showCur
             </code>
           )
         },
+        ...components,
       }}
     >
       {data}
