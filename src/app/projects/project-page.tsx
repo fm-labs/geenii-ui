@@ -13,7 +13,7 @@ import { useEntryActions, useProjectActions } from '@/app/projects/project-actio
 import ProjectContent, { SETTINGS_ID } from '@/app/projects/project-content.tsx'
 import ProjectFileTree from '@/app/projects/project-file-tree.tsx'
 import { GitBadge } from '@/app/projects/project-git.tsx'
-import ProjectLayout from '@/app/projects/project-layout.tsx'
+import ProjectLayout, { ChatPaneToggle } from '@/app/projects/project-layout.tsx'
 import ProjectMenu from '@/app/projects/project-menu.tsx'
 import ProjectRemoveDialog from '@/app/projects/project-remove-dialog.tsx'
 import { useProjectTree } from '@/app/projects/use-project-tree.ts'
@@ -32,6 +32,7 @@ const ProjectHeader = ({ project, actions }: { project: ProjectDetails | null, a
       </div>
     ) : <div className="flex-1" />}
     {project?.git && <GitBadge git={project.git} className="mr-1 shrink-0" />}
+    <ChatPaneToggle />
     {project && !project.exists && (
       <Badge variant="outline"><FolderXIcon /> Not found</Badge>
     )}
@@ -148,6 +149,7 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
           actionsOf={(entry) => entry ? entryActions(entry) : projectActions}
         />
       )}
+      chat={null}
     >
       <ProjectContent
         project={project}

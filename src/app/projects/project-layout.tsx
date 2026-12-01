@@ -1,5 +1,5 @@
 import React from 'react'
-import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
+import { BotIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button.tsx'
 
@@ -9,7 +9,7 @@ const MAX_WIDTH = 600
 const DEFAULT_WIDTH = 288
 const KEYBOARD_STEP = 16
 
-type LayoutState = { width: number, open: boolean }
+type LayoutState = { width: number, open: boolean, chatOpen: boolean }
 
 const clampWidth = (width: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width)))
 
@@ -19,19 +19,52 @@ const loadLayout = (): LayoutState => {
     return {
       width: Number.isFinite(stored?.width) ? clampWidth(stored.width) : DEFAULT_WIDTH,
       open: stored?.open !== false,
+      chatOpen: stored?.chatOpen === true,
     }
   } catch {
-    return { width: DEFAULT_WIDTH, open: true }
+    return { width: DEFAULT_WIDTH, open: true, chatOpen: false }
   }
 }
 
-/** Fullscreen workspace: a header, a resizable and collapsible side pane, and the content area */
-const ProjectLayout = ({ header, side, children }: React.PropsWithChildren<{
+type ChatPane = { id: string, open: boolean, toggle: () => void }
+
+/** null: the layout has no chat pane */
+const ChatPaneContext = React.createContext<ChatPane | null>(null)
+
+/** Shows and hides the chat pane. Placed in the header of the layout. */
+export const ChatPaneToggle = () => {
+  const pane = React.useContext(ChatPaneContext)
+  if (!pane) return null
+
+  const label = pane.open ? 'Hide chat' : 'Show chat'
+  return (
+    <Button
+      variant={pane.open ? 'secondary' : 'ghost'}
+      size="icon-sm"
+      aria-label={label}
+      aria-expanded={pane.open}
+      aria-controls={pane.id}
+      title={label}
+      onClick={pane.toggle}
+    >
+      <BotIcon />
+    </Button>
+  )
+}
+
+/**
+ * Fullscreen workspace: a header, a resizable and collapsible side pane, the content area,
+ * and a chat pane on the right, which is closed by default
+ */
+const ProjectLayout = ({ header, side, chat, children }: React.PropsWithChildren<{
   header: React.ReactNode
   side: React.ReactNode
+  /** The content of the chat pane. There is no chat pane when omitted. */
+  chat?: React.ReactNode
 }>) => {
   const [layout, setLayout] = React.useState<LayoutState>(loadLayout)
   const [dragging, setDragging] = React.useState(false)
+  const chatId = React.useId()
   const sideRef = React.useRef<HTMLElement>(null)
 
   // not while dragging, which changes the width with every move
@@ -64,6 +97,13 @@ const ProjectLayout = ({ header, side, children }: React.PropsWithChildren<{
     e.preventDefault()
   }
 
+  const hasChat = chat !== undefined
+  const chatPane = React.useMemo<ChatPane | null>(() => hasChat ? {
+    id: chatId,
+    open: layout.chatOpen,
+    toggle: () => setLayout((prev) => ({ ...prev, chatOpen: !prev.chatOpen })),
+  } : null, [hasChat, chatId, layout.chatOpen])
+
   const toggleLabel = layout.open ? 'Hide files' : 'Show files'
 
   return (
@@ -79,10 +119,10 @@ const ProjectLayout = ({ header, side, children }: React.PropsWithChildren<{
         >
           {layout.open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
         </Button>
-        {header}
+        <ChatPaneContext.Provider value={chatPane}>{header}</ChatPaneContext.Provider>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         {/* hidden instead of unmounted: keeps the scroll position */}
         <aside
           ref={sideRef}
@@ -119,6 +159,20 @@ const ProjectLayout = ({ header, side, children }: React.PropsWithChildren<{
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {children}
         </main>
+        {chatPane && (
+          // hidden instead of unmounted: keeps the state of the chat. Covers the content on small screens.
+          <aside
+            id={chatPane.id}
+            aria-label="Chat"
+            className={cn(
+              'min-h-0 w-96 max-w-[85vw] shrink-0 border-l bg-background',
+              'max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-lg',
+              !chatPane.open && 'hidden',
+            )}
+          >
+            {chat}
+          </aside>
+        )}
       </div>
     </div>
   )
