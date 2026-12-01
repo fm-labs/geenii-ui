@@ -43,8 +43,10 @@ export const ProjectSettingsFields = ({ values, onChange, disabled, className }:
 }
 
 /** The settings of a project; changes are saved at once (use one instance per project) */
-const ProjectSettingsEditor = ({ project, onSaved, className }: {
+const ProjectSettingsEditor = ({ project, onSaved, disabledReason, className }: {
   project: ProjectType
+  /** Why the settings can't be changed now */
+  disabledReason?: string | null
   /** To be used to reload the project */
   onSaved: () => void
   className?: string
@@ -74,7 +76,8 @@ const ProjectSettingsEditor = ({ project, onSaved, className }: {
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      <ProjectSettingsFields values={values} onChange={change} disabled={saving} />
+      <ProjectSettingsFields values={values} onChange={change} disabled={saving || !!disabledReason} />
+      {disabledReason && <p className="text-xs text-muted-foreground">{disabledReason}</p>}
       {error && <p role="alert" className="text-sm text-destructive">Failed to save: {error}</p>}
     </div>
   )

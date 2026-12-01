@@ -13,8 +13,10 @@ const hintOf = (path: string, paths: string[]) =>
   paths.some((p) => p !== path && fileName(p) === fileName(path)) ? path.split('/').slice(-2, -1)[0] ?? '.' : null
 
 /** The open files, after the project overview */
-const FileTabs = ({ paths, active, onSelect, onClose }: {
+const FileTabs = ({ paths, dirty, active, onSelect, onClose }: {
   paths: string[]
+  /** Files with unsaved changes */
+  dirty: ReadonlySet<string>
   /** null for the overview */
   active: string | null
   onSelect: (path: string | null) => void
@@ -55,6 +57,7 @@ const FileTabs = ({ paths, active, onSelect, onClose }: {
     >
       {tabs.map((path) => {
         const isActive = path === active
+        const isDirty = path !== null && dirty.has(path)
         const hint = path === null ? null : hintOf(path, paths)
         return (
           <div
@@ -93,6 +96,7 @@ const FileTabs = ({ paths, active, onSelect, onClose }: {
                   <EntryIcon entry={{ name: fileName(path), type: 'file' }} />
                   <span className="max-w-48 truncate">{fileName(path)}</span>
                   {hint && <span className="max-w-24 truncate text-xs text-muted-foreground">{hint}</span>}
+                  {isDirty && <span className="sr-only">(unsaved changes)</span>}
                 </>
               )}
             </button>
@@ -104,11 +108,16 @@ const FileTabs = ({ paths, active, onSelect, onClose }: {
                 aria-label={`Close ${fileName(path)}`}
                 onClick={() => onClose(path)}
                 className={cn(
-                  'mr-1.5 rounded-sm p-0.5 text-muted-foreground group-hover:opacity-100 hover:bg-accent hover:text-foreground',
-                  !isActive && 'opacity-0',
+                  'group/close mr-1.5 rounded-sm p-0.5 text-muted-foreground group-hover:opacity-100 hover:bg-accent hover:text-foreground',
+                  !isActive && !isDirty && 'opacity-0',
                 )}
               >
-                <XIcon className="size-3.5" />
+                {isDirty && (
+                  <span aria-hidden className="flex size-3.5 items-center justify-center group-hover/close:hidden">
+                    <span className="size-2 rounded-full bg-amber-500" />
+                  </span>
+                )}
+                <XIcon className={cn('size-3.5', isDirty && 'hidden group-hover/close:block')} />
               </button>
             )}
           </div>

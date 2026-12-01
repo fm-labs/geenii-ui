@@ -17,7 +17,7 @@ const lineNumbers = (text: string) => {
   return Array.from({ length: count }, (_, i) => i + 1).join('\n')
 }
 
-const CodeText = React.memo(({ text, language }: { text: string, language: string }) => {
+export const CodeText = React.memo(({ text, language }: { text: string, language: string }) => {
   if (language === 'text' || text.length > MAX_HIGHLIGHT_CHARS) return <code>{text}</code>
   return (
     <SyntaxHighlighter language={language} style={NO_STYLE} useInlineStyles={false} PreTag="div">

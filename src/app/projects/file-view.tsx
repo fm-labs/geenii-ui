@@ -1,17 +1,20 @@
 import React from 'react'
 import {
   CheckIcon, ChevronRightIcon, CodeIcon, CopyIcon, EyeIcon, FileQuestionIcon, FileWarningIcon, FileXIcon, LoaderIcon,
-  LucideIcon, RefreshCwIcon,
+  LockIcon, LucideIcon, RefreshCwIcon, SaveIcon, Undo2Icon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import { ApiError } from '@/api/api-error.ts'
 import { Button } from '@/components/ui/button.tsx'
 import { formatFileSize } from '@/lib/utils.ts'
 import { ProjectDetails, ProjectFile, useProjectFile } from '@/app/projects/projects-api.ts'
-import { fileKind, fileName, languageOf } from '@/app/projects/file-types.ts'
+import { fileKind, fileName, isEditable, languageOf } from '@/app/projects/file-types.ts'
+import DiscardDialog from '@/app/projects/discard-dialog.tsx'
 import { ImageView } from '@/app/projects/image-view.tsx'
 import MarkdownView from '@/app/projects/markdown-view.tsx'
+import TextEditor, { MAX_EDIT_CHARS } from '@/app/projects/text-editor.tsx'
 import TextView from '@/app/projects/text-view.tsx'
+import { useFileDraft } from '@/app/projects/use-file-draft.ts'
 
 type ViewMode = 'preview' | 'source'
 
@@ -46,14 +49,21 @@ const FileError = ({ error, onRetry }: { error: Error, onRetry: () => void }) =>
   )
 }
 
-const FileContent = ({ projectId, path, file, mode }: {
+const FileContent = ({ projectId, path, file, mode, editText, onEdit }: {
   projectId: string
   path: string
+  /** With the unsaved changes */
   file: ProjectFile
   mode: ViewMode
+  /** The text to edit, null if the file can't be edited */
+  editText: string | null
+  onEdit: (text: string) => void
 }) => {
   const kind = fileKind(path, file)
   const name = fileName(path)
+  if (editText !== null && (kind === 'empty' || kind === 'text' || mode === 'source')) {
+    return <TextEditor text={editText} language={languageOf(path)} label={name} onChange={onEdit} />
+  }
   if (kind === 'empty') return <Message icon={FileQuestionIcon} title="This file is empty" />
   if (kind === 'binary') {
     return (
@@ -110,27 +120,88 @@ const CopyFileButton = ({ text }: { text: string }) => {
   )
 }
 
-/** An open file: path, actions and contents */
-const FileView = ({ project, path, refreshKey }: {
+/** An open file: path, actions and contents. Text can be edited, unless the project is read-only. */
+const FileView = ({ project, path, active, refreshKey, onDirtyChange, onSaved }: {
   project: ProjectDetails
   path: string
-  /** The file is reloaded when this changes */
+  /** Whether it is the file shown */
+  active: boolean
+  /** The file is reloaded when this changes; with unsaved changes not until they are saved or discarded */
   refreshKey: number
+  /** Has to be stable */
+  onDirtyChange: (path: string, dirty: boolean) => void
+  onSaved: () => void
 }) => {
-  const { file, error, loading, reload } = useProjectFile(project.id, path, refreshKey)
+  // the key the file was last loaded with
+  const [loadKey, setLoadKey] = React.useState(refreshKey)
+  const { file, error, loading, reload, replace } = useProjectFile(project.id, path, loadKey)
+  const draft = useFileDraft(project.id, path, file, (saved) => {
+    replace(saved)
+    onSaved()
+  })
   const [mode, setMode] = React.useState<ViewMode>('preview')
+  const [discarding, setDiscarding] = React.useState(false)
 
-  const kind = file ? fileKind(path, file) : null
-  const isText = !!file && file.encoding === 'utf-8' && kind !== 'binary' && kind !== 'empty'
+  React.useEffect(() => {
+    if (!draft.dirty) setLoadKey(refreshKey)
+  }, [draft.dirty, refreshKey])
+
+  React.useEffect(() => {
+    onDirtyChange(path, draft.dirty)
+    return () => onDirtyChange(path, false)
+  }, [path, draft.dirty, onDirtyChange])
+
+  const { base } = draft
+  /** The file with the unsaved changes */
+  const shown = React.useMemo(
+    () => base && draft.dirty ? { ...base, content: draft.text, size: draft.text.length } : base,
+    [base, draft.dirty, draft.text],
+  )
+  const kind = shown ? fileKind(path, shown) : null
+  const isText = !!shown && shown.encoding === 'utf-8' && kind !== 'binary' && kind !== 'empty'
+  // unsaved changes stay editable in any case, so that they aren't lost
+  const editable = !!base && (draft.dirty || (!project.readonly && isEditable(path, base) && base.content.length <= MAX_EDIT_CHARS))
   // text with a rendered form: markdown and SVG
   const hasModes = isText && (kind === 'markdown' || kind === 'image')
-  const modeLabel = mode === 'preview' ? 'Show source' : 'Show preview'
+  const modeLabel = mode === 'source' ? 'Show preview' : editable ? 'Edit' : 'Show source'
+
+  const edit = (text: string) => {
+    // an empty file has no preview; it stays in the editor once it has one
+    if (kind === 'empty') setMode('source')
+    draft.change(text)
+  }
+
+  const saveRef = React.useRef(draft.save)
+  saveRef.current = draft.save
+  React.useEffect(() => {
+    if (!active) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+        // also without changes: not the save dialog of the browser
+        e.preventDefault()
+        saveRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active])
 
   return (
     <>
       <PathBar project={project} path={path}>
         <div className="flex shrink-0 items-center text-muted-foreground">
-          {file && <span className="mr-2 hidden text-xs tabular-nums sm:inline" title={`Modified ${formatModified(file)}`}>{formatFileSize(file.size)}</span>}
+          {draft.dirty && (
+            <>
+              <Button size="xs" variant="ghost" disabled={draft.saving} onClick={() => setDiscarding(true)}>
+                <Undo2Icon /> Discard
+              </Button>
+              <Button size="xs" className="mx-2" disabled={draft.saving} title="Save (Ctrl/⌘ S)" onClick={draft.save}>
+                {draft.saving ? <LoaderIcon className="animate-spin" /> : <SaveIcon />} Save
+              </Button>
+            </>
+          )}
+          {project.readonly && isText && <LockIcon aria-label="Read-only" className="mr-2 size-3" />}
+          {base && !draft.dirty && <span className="mr-2 hidden text-xs tabular-nums sm:inline" title={`Modified ${formatModified(base)}`}>{formatFileSize(base.size)}</span>}
           {hasModes && (
             <Button
               size="icon-xs"
@@ -142,17 +213,40 @@ const FileView = ({ project, path, refreshKey }: {
               {mode === 'preview' ? <CodeIcon /> : <EyeIcon />}
             </Button>
           )}
-          {isText && <CopyFileButton text={file.content} />}
-          <Button size="icon-xs" variant="ghost" aria-label="Reload file" title="Reload file" onClick={reload}>
+          {isText && <CopyFileButton text={shown.content} />}
+          <Button size="icon-xs" variant="ghost" aria-label="Reload file" title="Reload file" disabled={draft.dirty} onClick={reload}>
             <RefreshCwIcon className={cn(loading && 'animate-spin')} />
           </Button>
         </div>
       </PathBar>
+      {draft.error && (
+        <p role="alert" className="shrink-0 border-b bg-destructive/10 px-4 py-2 text-sm break-words text-destructive">
+          Failed to save: {draft.error}
+        </p>
+      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {error && <FileError error={error} onRetry={reload} />}
-        {!error && !file && <LoaderIcon aria-label="Loading file" className="m-auto size-5 animate-spin text-muted-foreground" />}
-        {!error && file && <FileContent projectId={project.id} path={path} file={file} mode={mode} />}
+        {error && !draft.dirty && <FileError error={error} onRetry={reload} />}
+        {!error && !shown && <LoaderIcon aria-label="Loading file" className="m-auto size-5 animate-spin text-muted-foreground" />}
+        {(!error || draft.dirty) && shown && (
+          <FileContent
+            projectId={project.id}
+            path={path}
+            file={shown}
+            mode={mode}
+            editText={editable ? draft.text : null}
+            onEdit={edit}
+          />
+        )}
       </div>
+      <DiscardDialog
+        open={discarding}
+        paths={[path]}
+        onDiscard={() => {
+          setDiscarding(false)
+          draft.discard()
+        }}
+        onCancel={() => setDiscarding(false)}
+      />
     </>
   )
 }

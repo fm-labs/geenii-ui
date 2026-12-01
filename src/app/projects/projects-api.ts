@@ -131,6 +131,9 @@ export type AddProjectInput = ProjectSettings & {
   path: string
 }
 
+/** Response of PUT /api/v1/projects/{project_id}/file */
+export type ProjectFileInfo = Pick<ProjectFile, 'path' | 'size' | 'modified'>
+
 /** Route of a project's workspace */
 export const projectPath = (project: Pick<ProjectType, 'id'>) => `/project/${encodeURIComponent(project.id)}`
 
@@ -255,6 +258,37 @@ export const useProject = (projectId: string) => {
   return { project, error, reload }
 }
 
+/** Creates or replaces a text file */
+export const useWriteProjectFile = () => {
+  const { fetchJson } = useApi()
+  return React.useCallback(
+    (projectId: string, path: string, content: string, createDirs = false): Promise<ProjectFileInfo> =>
+      fetchJson(projectFileApiPath(projectId, path), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, encoding: 'utf-8', create_dirs: createDirs }),
+      }),
+    [fetchJson],
+  )
+}
+
+/** Creates an empty file, and its missing parent directories. Fails if it exists. */
+export const useCreateProjectFile = () => {
+  const { fetch } = useApi()
+  const writeFile = useWriteProjectFile()
+  return React.useCallback(async (projectId: string, path: string) => {
+    // writing would replace an existing file. The server is asked for this very path, as it knows whether case matters
+    const response = await fetch(projectFileApiPath(projectId, path))
+    // 413: too large to be read
+    if (response.ok || response.status === 413) {
+      response.body?.cancel().catch(() => {})
+      throw new Error(`'${path}' already exists.`)
+    }
+    if (response.status !== 404) throw new ApiError(response.status, await readProblem(response))
+    return writeFile(projectId, path, '', true)
+  }, [fetch, writeFile])
+}
+
 /** The contents of a file; reloaded by `reload`, or when `refreshKey` changes */
 export const useProjectFile = (projectId: string, path: string, refreshKey = 0) => {
   const { fetchJson } = useApi()
@@ -263,21 +297,32 @@ export const useProjectFile = (projectId: string, path: string, refreshKey = 0) 
   const [loading, setLoading] = React.useState(true)
   const [reloads, setReloads] = React.useState(0)
   const reload = React.useCallback(() => setReloads((n) => n + 1), [])
+  // counts the files set by `replace`; responses requested before are outdated
+  const replaced = React.useRef(0)
+  /** Set the file that was just saved */
+  const replace = React.useCallback((saved: ProjectFile) => {
+    replaced.current++
+    setFile(saved)
+    setError(null)
+    setLoading(false)
+  }, [])
 
   React.useEffect(() => {
     let cancelled = false
+    const replacedBefore = replaced.current
+    const outdated = () => cancelled || replaced.current !== replacedBefore
     // the last contents stay visible while they are reloaded
     setLoading(true)
     fetchJson(projectFileApiPath(projectId, path))
       .then((data: ProjectFile) => {
-        if (cancelled) return
+        if (outdated()) return
         setFile(data)
         setError(null)
         setLoading(false)
       })
       .catch((err) => {
         console.error(`Error fetching project file '${path}'`, err)
-        if (cancelled) return
+        if (outdated()) return
         setFile(null)
         setError(err)
         setLoading(false)
@@ -287,5 +332,5 @@ export const useProjectFile = (projectId: string, path: string, refreshKey = 0) 
     }
   }, [fetchJson, projectId, path, refreshKey, reloads])
 
-  return { file, error, loading, reload }
+  return { file, error, loading, reload, replace }
 }

@@ -1,8 +1,8 @@
 import React from 'react'
 import {
   BanIcon, ChevronRightIcon, CopyMinusIcon, CornerUpRightIcon, EyeIcon, EyeOffIcon, FileArchiveIcon, FileCodeIcon,
-  FileCogIcon, FileIcon, FileImageIcon, FileJsonIcon, FileMusicIcon, FileSpreadsheetIcon, FileTerminalIcon,
-  FileTextIcon, FileVideoIcon, FolderIcon, FolderOpenIcon, LoaderIcon, LucideIcon, RefreshCwIcon,
+  FileCogIcon, FileIcon, FileImageIcon, FileJsonIcon, FileMusicIcon, FilePlusIcon, FileSpreadsheetIcon,
+  FileTerminalIcon, FileTextIcon, FileVideoIcon, FolderIcon, FolderOpenIcon, LoaderIcon, LucideIcon, RefreshCwIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button.tsx'
@@ -142,12 +142,14 @@ const TreeSkeleton = () => (
 )
 
 /** The files of the project. Directories are loaded when they are expanded. */
-const ProjectFileTree = ({ tree, selected, onSelect, onRefresh }: {
+const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile }: {
   tree: ProjectTree
   /** Path of the selected file */
   selected: string | null
   onSelect: (path: string) => void
   onRefresh: () => void
+  /** With the folder of the focused or selected entry; null if files can't be created */
+  onNewFile: ((dir: string) => void) | null
 }) => {
   const [showHidden, setShowHidden] = React.useState(true)
   const [focused, setFocused] = React.useState<string | null>(null)
@@ -224,6 +226,12 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh }: {
     e.preventDefault()
   }
 
+  const newFile = () => {
+    const path = [focused, selected].find((p) => p !== null && entries.some((e) => e.treePath === p))
+    const entry = entries.find((e) => e.treePath === path)
+    onNewFile(!entry ? ROOT : entry.type === 'dir' ? entry.treePath : parentPath(entry.treePath))
+  }
+
   const root = tree.dirs[ROOT]
   const loading = Object.values(tree.dirs).some((d) => d.loading)
 
@@ -232,6 +240,11 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh }: {
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Files</h2>
         <div className="flex items-center text-muted-foreground">
+          {onNewFile && (
+            <Button size="icon-xs" variant="ghost" aria-label="New file" title="New file" onClick={newFile}>
+              <FilePlusIcon />
+            </Button>
+          )}
           <Button
             size="icon-xs"
             variant="ghost"

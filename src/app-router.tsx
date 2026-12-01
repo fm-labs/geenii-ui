@@ -14,6 +14,7 @@ import SystemPage from '@/app/console/system-page.tsx'
 import LauncherPage from '@/app/launcher/launcher-page.tsx'
 import AppPage from '@/app/apps/app-page.tsx'
 import ProjectPage from '@/app/projects/project-page.tsx'
+import { mayNavigate } from '@/features/routing/navigation-guard.ts'
 import { Route, RouteContext, RouteMatch } from '@/features/routing/route-context.ts'
 
 
@@ -29,10 +30,20 @@ const AppRouter = () => {
   //const routePath = window.location.hash.replace('#', '')
   console.log('>> AppRouter: current route path', routePath)
 
+  // the route shown, to return to if it must not be left
+  const currentPath = React.useRef(routePath)
+
   React.useEffect(() => {
     const handleHashChange = () => {
       const newPath = window.location.hash.replace('#', '')
       console.log('>> Hash changed to:', newPath)
+      if (newPath === currentPath.current) return
+      if (!mayNavigate(newPath)) {
+        // not history.back(): it may have been the back button. Doesn't trigger a hashchange
+        window.history.pushState(null, '', `#${currentPath.current}`)
+        return
+      }
+      currentPath.current = newPath
       setRoutePath(newPath)
     }
 

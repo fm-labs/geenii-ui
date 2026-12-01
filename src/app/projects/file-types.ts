@@ -95,6 +95,10 @@ export const fileKind = (path: string, file: ProjectFile): FileKind => {
   return MARKDOWN_EXTENSIONS.includes(extensionOf(path)) ? 'markdown' : 'text'
 }
 
+/** Whether a file can be edited as text; images can't, except for SVG */
+export const isEditable = (path: string, file: ProjectFile) =>
+  file.encoding === 'utf-8' && !file.content.includes('\0') && [null, IMAGE_TYPES.svg].includes(imageType(path))
+
 /** Resolve a link in the file FROM to a path in the project; null if it leads out of the project */
 export const resolveLink = (from: string, href: string): string | null => {
   let target = href.split(/[?#]/)[0]

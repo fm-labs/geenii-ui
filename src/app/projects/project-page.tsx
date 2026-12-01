@@ -1,10 +1,13 @@
 import React from 'react'
 import { ArrowLeftIcon, FolderLockIcon, FolderXIcon, LockIcon, ShieldAlertIcon } from 'lucide-react'
+import { useNavigationGuard } from '@/features/routing/navigation-guard.ts'
 import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
 import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
-import { fileOfLocation, isAccessible, ProjectDetails, projectFilePath, useProject } from '@/app/projects/projects-api.ts'
+import { fileOfLocation, isAccessible, ProjectDetails, projectFilePath, projectPath, useProject } from '@/app/projects/projects-api.ts'
+import DiscardDialog from '@/app/projects/discard-dialog.tsx'
+import NewFileDialog from '@/app/projects/new-file-dialog.tsx'
 import ProjectContent from '@/app/projects/project-content.tsx'
 import ProjectFileTree from '@/app/projects/project-file-tree.tsx'
 import { GitBadge } from '@/app/projects/project-git.tsx'
@@ -37,6 +40,8 @@ const ProjectHeader = ({ project }: { project: ProjectDetails | null }) => (
   </>
 )
 
+const NO_FILES: ReadonlySet<string> = new Set()
+
 /** The workspace of a project with accessible files. The active file is part of the URL. */
 const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onReload: () => void }) => {
   const { location } = useRoute()
@@ -45,6 +50,22 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
   const active = fileOfLocation(location)
   const [openFiles, setOpenFiles] = React.useState<string[]>([])
   const [refreshKey, setRefreshKey] = React.useState(0)
+  const [dirty, setDirty] = React.useState(NO_FILES)
+  /** The file with unsaved changes that is about to be closed */
+  const [closing, setClosing] = React.useState<string | null>(null)
+  /** The folder of the new file */
+  const [newFileDir, setNewFileDir] = React.useState<string | null>(null)
+  const guard = useNavigationGuard(dirty.size > 0, (to) => to.split('?')[0] !== projectPath(project))
+
+  const onDirtyChange = React.useCallback((path: string, isDirty: boolean) => {
+    setDirty((prev) => {
+      if (prev.has(path) === isDirty) return prev
+      const next = new Set(prev)
+      if (isDirty) next.add(path)
+      else next.delete(path)
+      return next
+    })
+  }, [])
 
   // also opened by links and the browser history
   React.useEffect(() => {
@@ -59,6 +80,11 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
   }
 
   const close = (path: string) => {
+    if (dirty.has(path)) setClosing(path)
+    else closeNow(path)
+  }
+
+  const closeNow = (path: string) => {
     const index = openFiles.indexOf(path)
     setOpenFiles(openFiles.filter((p) => p !== path))
     if (path === active) select(openFiles[index + 1] ?? openFiles[index - 1] ?? null)
@@ -70,21 +96,48 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
     onReload()
   }
 
+  const onCreated = (path: string) => {
+    setNewFileDir(null)
+    refresh()
+    select(path)
+  }
+
   return (
     <ProjectLayout
       header={<ProjectHeader project={project} />}
-      side={<ProjectFileTree tree={tree} selected={active} onSelect={select} onRefresh={refresh} />}
+      side={(
+        <ProjectFileTree
+          tree={tree}
+          selected={active}
+          onSelect={select}
+          onRefresh={refresh}
+          onNewFile={project.readonly ? null : setNewFileDir}
+        />
+      )}
     >
       <ProjectContent
         project={project}
         tree={tree}
         openFiles={openFiles}
+        dirty={dirty}
         active={active}
         refreshKey={refreshKey}
         onSelect={select}
         onClose={close}
+        onDirtyChange={onDirtyChange}
         onReload={onReload}
       />
+      <NewFileDialog projectId={project.id} dir={newFileDir} onCreated={onCreated} onCancel={() => setNewFileDir(null)} />
+      <DiscardDialog
+        open={closing !== null}
+        paths={closing === null ? [] : [closing]}
+        onDiscard={() => {
+          setClosing(null)
+          closeNow(closing)
+        }}
+        onCancel={() => setClosing(null)}
+      />
+      <DiscardDialog open={guard.blocked !== null} paths={[...dirty]} onDiscard={guard.leave} onCancel={guard.stay} />
     </ProjectLayout>
   )
 }
@@ -112,7 +165,7 @@ const ProjectView = ({ projectId }: { projectId: string }) => {
         </div>
       )}
       {!error && !project && <Skeleton className="m-6 h-40 rounded-xl" />}
-      {project && <ProjectContent project={project} tree={null} openFiles={[]} active={null} refreshKey={0} onSelect={() => {}} onClose={() => {}} onReload={reload} />}
+      {project && <ProjectContent project={project} tree={null} openFiles={[]} dirty={NO_FILES} active={null} refreshKey={0} onSelect={() => {}} onClose={() => {}} onDirtyChange={() => {}} onReload={reload} />}
     </ProjectLayout>
   )
 }

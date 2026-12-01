@@ -60,3 +60,9 @@
 .project-code .token.italic {
   font-style: italic;
 }
+
+/* below the text area of the editor: the characters must have the same size */
+.project-code-plain .token {
+  font-weight: inherit !important;
+  font-style: inherit !important;
+}

@@ -58,8 +58,10 @@ const TabPanel = ({ path, active, className, children }: React.PropsWithChildren
 )
 
 /** The project's metadata */
-const ProjectOverview = ({ project, tree, onReload }: {
+const ProjectOverview = ({ project, tree, hasUnsaved, onReload }: {
   project: ProjectDetails
+  /** Whether files have unsaved changes */
+  hasUnsaved: boolean
   tree: ProjectTree | null
   onReload: () => void
 }) => {
@@ -87,7 +89,13 @@ const ProjectOverview = ({ project, tree, onReload }: {
       <ProjectGit git={project.git} />
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">Settings</h2>
-        <ProjectSettingsEditor project={project} onSaved={onReload} className="rounded-xl border bg-card p-4" />
+        <ProjectSettingsEditor
+          project={project}
+          onSaved={onReload}
+          // without trust, the open files are closed
+          disabledReason={hasUnsaved ? 'Save or discard your unsaved changes to change the settings.' : null}
+          className="rounded-xl border bg-card p-4"
+        />
       </section>
       <ProjectDefinitions project={project} />
     </div>
@@ -95,27 +103,38 @@ const ProjectOverview = ({ project, tree, onReload }: {
 }
 
 /** The content area: the open files, and the project overview */
-const ProjectContent = ({ project, tree, openFiles, active, refreshKey, onSelect, onClose, onReload }: {
+const ProjectContent = ({ project, tree, openFiles, dirty, active, refreshKey, onSelect, onClose, onDirtyChange, onReload }: {
   project: ProjectDetails
   /** null if the files are not accessible */
   tree: ProjectTree | null
   openFiles: string[]
+  /** Open files with unsaved changes */
+  dirty: ReadonlySet<string>
   /** Path of the file shown, null for the overview */
   active: string | null
   refreshKey: number
   onSelect: (path: string | null) => void
   onClose: (path: string) => void
+  /** Has to be stable */
+  onDirtyChange: (path: string, dirty: boolean) => void
   /** Reloads the project details */
   onReload: () => void
 }) => (
   <>
-    {openFiles.length > 0 && <FileTabs paths={openFiles} active={active} onSelect={onSelect} onClose={onClose} />}
+    {openFiles.length > 0 && <FileTabs paths={openFiles} dirty={dirty} active={active} onSelect={onSelect} onClose={onClose} />}
     <TabPanel path={null} active={active === null} className="overflow-y-auto">
-      <ProjectOverview project={project} tree={tree} onReload={onReload} />
+      <ProjectOverview project={project} tree={tree} hasUnsaved={dirty.size > 0} onReload={onReload} />
     </TabPanel>
     {openFiles.map((path) => (
       <TabPanel key={path} path={path} active={path === active}>
-        <FileView project={project} path={path} refreshKey={refreshKey} />
+        <FileView
+          project={project}
+          path={path}
+          active={path === active}
+          refreshKey={refreshKey}
+          onDirtyChange={onDirtyChange}
+          onSaved={onReload}
+        />
       </TabPanel>
     ))}
   </>

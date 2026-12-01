@@ -10,11 +10,14 @@ Served by the geenii server, see `/openapi.json` (tag `projects`). Read from v0.
 
 | Endpoint                                        | Returns                                              | Used by          |
 |-------------------------------------------------|------------------------------------------------------|------------------|
-| `GET /api/v1/projects/`                         | `ProjectInfo[]`: id, name, path, trusted, exists     | launcher, console |
+| `GET /api/v1/projects/`                         | `ProjectInfo[]`: id, name, path, trusted, readonly, exists | launcher, console |
+| `POST /api/v1/projects/`                        | `ProjectInfo`, body: path, trusted, readonly         | console          |
+| `DELETE /api/v1/projects/{project_id}`          | 204; the directory is not touched                    | console          |
+| `GET, PATCH /api/v1/projects/{project_id}/settings` | `ProjectSettings`: trusted, readonly             | console, workspace (PATCH) |
 | `GET /api/v1/projects/{project_id}`             | `ProjectDetails`: + agents, skills, mcp_servers      | workspace        |
 | `GET /api/v1/projects/{project_id}/dir?path=`   | `ProjectDir`: entries of one directory               | file tree        |
 | `GET /api/v1/projects/{project_id}/file?path=`  | `ProjectFile`: utf-8 or base64 content (max. 10 MB)  | file view        |
-| `PUT /api/v1/projects/{project_id}/file?path=`  | `ProjectFileInfo`, 201 if created                    | later (phase 3)  |
+| `PUT /api/v1/projects/{project_id}/file?path=`  | `ProjectFileInfo`, 201 if created                    | editor, new file |
 
 What this means for the UI:
 
@@ -28,12 +31,11 @@ What this means for the UI:
   available in both cases, so the workspace checks them first and explains instead of requesting files.
 - `agents`, `skills` and `mcp_servers` of the details are null if the project is not accessible. Invalid definitions are
   included, with an `error`. The values of `env` and `headers` of MCP servers are masked, so only the names are shown.
-- There are no endpoints yet to create, rename, move or delete entries (besides writing a file), to change the
-  trust of a project, or to watch for changes.
-- Project setting `readonly`: the files of the project must not be changed. Default: `true` for untrusted projects,
-  `false` for trusted ones. Set next to `trusted` in the `projects` section of the settings.json.
-  **Not in the server yet (v0.4.2):** it has to return the effective value as `readonly` in `ProjectInfo`, and reject
-  `PUT file` with a 403. Until then the UI only knows the default (`isReadonly` in `projects-api.ts`).
+- There are no endpoints yet to create, rename, move or delete entries (besides writing a file), or to watch for changes.
+- Project settings (`trusted`, `readonly`) are saved in the user settings by the server. A change of `trusted` reloads
+  its agents. Files of `readonly` projects can't be written through the API (403); agent tools don't check it.
+- Untrusted projects are to be read-only by default. The server's default is `false` for all projects, so the UI always
+  sends `readonly` when it adds one.
 
 ## UI
 
@@ -61,11 +63,15 @@ Files, in `src/app/projects/`:
 | `project-file-tree.tsx` | The tree itself: rows, icons, keyboard navigation, toolbar                |
 | `project-layout.tsx`    | Header slot and the two panes: resizable, collapsible (kept in localStorage) |
 | `project-content.tsx`   | Content area: tabs with the project overview and the open files           |
+| `project-git.tsx`       | Git section of the overview, git badge of the header                      |
+| `project-settings.tsx`  | Editor of the project settings                                            |
 | `project-definitions.tsx` | Agents, skills and MCP servers in the overview                          |
 | `file-tabs.tsx`         | Tab bar                                                                   |
 | `file-view.tsx`         | An open file: path, actions, viewer by file type, errors                  |
 | `text-view.tsx`, `code-view.css` | Text with line numbers and syntax highlighting                   |
 | `markdown-view.tsx`     | Rendered markdown                                                         |
+| `text-editor.tsx`, `use-file-draft.ts` | Text editor; unsaved changes of a file                     |
+| `new-file-dialog.tsx`, `discard-dialog.tsx` | Popups: new file, unsaved changes                     |
 | `image-view.tsx`        | Images                                                                    |
 | `file-types.ts`         | File kinds, languages, link resolution                                    |
 | `project-page.tsx`      | Route element: loads the project and puts the parts together              |
@@ -98,8 +104,9 @@ Files, in `src/app/projects/`:
 
 ### Phase 3: edit files
 
-- [ ] Text editor with explicit save (`PUT file`), unsaved changes guard; not for read-only projects
-- [ ] New file (`PUT file` with `create_dirs`)
+- [x] Text editor with explicit save (`PUT file`), unsaved changes guard; not for read-only projects. No editor library:
+      a text area on top of the highlighted text, up to 1 MB. Line endings of the file are kept.
+- [x] New file (`PUT file` with `create_dirs`), refused if the file exists
 - [ ] Detect changes on disk before saving (compare `modified`)
 - [ ] Rename, move, delete, new folder, upload (needs new endpoints)
 
@@ -109,14 +116,14 @@ Files, in `src/app/projects/`:
 - [ ] Invoke agents on a file or folder (context menu in the tree)
 - [x] Agents, skills and MCP servers defined in `.geenii`, in the overview; invalid ones with their error, all as links
       to the file they are in. Reloaded by the refresh of the tree.
-- [ ] Git info, once `ProjectDetails` has it
+- [x] Git info: branch, upstream, changes, last commit and remotes in the overview; branch in the header
 
 ### Console: manage projects
 
 - [x] List of the projects (`#/console/configure/projects`)
-- [x] "Add project" popup. There is no endpoint for it yet, so it makes the entry for `~/.geenii/settings.json` to copy,
-      and checks whether the server lists the project.
-- [ ] Add, trust and remove projects from the UI (needs new endpoints, e.g. `POST /api/v1/projects/`)
+- [x] "Add project" popup
+- [x] Edit the settings of a project: popup in the list, and in the overview of the workspace
+- [x] Remove projects, with a confirmation
 
 ### Later
 
