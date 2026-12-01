@@ -258,25 +258,25 @@ export const useProject = (projectId: string) => {
   return { project, error, reload }
 }
 
-/** Creates or replaces a text file */
+/** Creates or replaces a file */
 export const useWriteProjectFile = () => {
   const { fetchJson } = useApi()
   return React.useCallback(
-    (projectId: string, path: string, content: string, createDirs = false): Promise<ProjectFileInfo> =>
+    (projectId: string, path: string, content: string, { createDirs = false, encoding = 'utf-8' as ProjectFile['encoding'] } = {}): Promise<ProjectFileInfo> =>
       fetchJson(projectFileApiPath(projectId, path), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, encoding: 'utf-8', create_dirs: createDirs }),
+        body: JSON.stringify({ content, encoding, create_dirs: createDirs }),
       }),
     [fetchJson],
   )
 }
 
-/** Creates an empty file, and its missing parent directories. Fails if it exists. */
+/** Creates a file, and its missing parent directories. Fails if it exists. It is empty, or a copy of the file `source`. */
 export const useCreateProjectFile = () => {
-  const { fetch } = useApi()
+  const { fetch, fetchJson } = useApi()
   const writeFile = useWriteProjectFile()
-  return React.useCallback(async (projectId: string, path: string) => {
+  return React.useCallback(async (projectId: string, path: string, source: string | null = null) => {
     // writing would replace an existing file. The server is asked for this very path, as it knows whether case matters
     const response = await fetch(projectFileApiPath(projectId, path))
     // 413: too large to be read
@@ -285,8 +285,10 @@ export const useCreateProjectFile = () => {
       throw new Error(`'${path}' already exists.`)
     }
     if (response.status !== 404) throw new ApiError(response.status, await readProblem(response))
-    return writeFile(projectId, path, '', true)
-  }, [fetch, writeFile])
+    if (source === null) return writeFile(projectId, path, '', { createDirs: true })
+    const { content, encoding }: ProjectFile = await fetchJson(projectFileApiPath(projectId, source))
+    return writeFile(projectId, path, content, { createDirs: true, encoding })
+  }, [fetch, fetchJson, writeFile])
 }
 
 /** The contents of a file; reloaded by `reload`, or when `refreshKey` changes */

@@ -7,6 +7,8 @@ import {
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { useCreateProjectFile } from '@/app/projects/projects-api.ts'
+import { parentPath } from '@/app/projects/use-project-tree.ts'
+import { fileName } from '@/app/projects/file-types.ts'
 
 const pathError = (path: string) => {
   if (!path || path.endsWith('/')) return 'Enter a file name.'
@@ -15,14 +17,28 @@ const pathError = (path: string) => {
   return null
 }
 
-const NewFileForm = ({ projectId, dir, onCreated, onCancel }: {
+/** What to create: an empty file, starting with a folder ("" for the project directory), or a copy of a file */
+export type NewFile = { dir: string } | { source: string }
+
+/** "notes copy.md" for "notes.md" */
+const copyPath = (path: string) => {
+  const name = fileName(path)
+  // not the dot of a hidden file
+  const dot = name.lastIndexOf('.')
+  const end = dot > 0 ? dot : name.length
+  return dirPrefix(parentPath(path)) + `${name.slice(0, end)} copy${name.slice(end)}`
+}
+
+const dirPrefix = (dir: string) => dir ? `${dir}/` : ''
+
+const NewFileForm = ({ projectId, newFile, onCreated, onCancel }: {
   projectId: string
-  dir: string
+  newFile: NewFile
   onCreated: (path: string) => void
   onCancel: () => void
 }) => {
   const createFile = useCreateProjectFile()
-  const [path, setPath] = React.useState(dir ? `${dir}/` : '')
+  const [path, setPath] = React.useState('source' in newFile ? copyPath(newFile.source) : dirPrefix(newFile.dir))
   const [creating, setCreating] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -37,7 +53,7 @@ const NewFileForm = ({ projectId, dir, onCreated, onCancel }: {
     setCreating(true)
     setError(null)
     try {
-      await createFile(projectId, target)
+      await createFile(projectId, target, 'source' in newFile ? newFile.source : null)
       onCreated(target)
     } catch (err) {
       console.error(`Error creating project file '${target}'`, err)
@@ -80,23 +96,29 @@ const NewFileForm = ({ projectId, dir, onCreated, onCancel }: {
   )
 }
 
-/** Popup to create an empty file */
-const NewFileDialog = ({ projectId, dir, onCreated, onCancel }: {
+/** Popup to create or duplicate a file */
+const NewFileDialog = ({ projectId, newFile, onCreated, onCancel }: {
   projectId: string
-  /** The folder to start with ("" for the project directory); null: closed */
-  dir: string | null
+  /** null: closed */
+  newFile: NewFile | null
   onCreated: (path: string) => void
   onCancel: () => void
-}) => (
-  <Dialog open={dir !== null} onOpenChange={(open) => !open && onCancel()}>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>New file</DialogTitle>
-        <DialogDescription>The path is relative to the project directory.</DialogDescription>
-      </DialogHeader>
-      {dir !== null && <NewFileForm projectId={projectId} dir={dir} onCreated={onCreated} onCancel={onCancel} />}
-    </DialogContent>
-  </Dialog>
-)
+}) => {
+  const isCopy = newFile !== null && 'source' in newFile
+  return (
+    <Dialog open={newFile !== null} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{isCopy ? 'Duplicate file' : 'New file'}</DialogTitle>
+          <DialogDescription className="break-words">
+            {isCopy && `Copies ${newFile.source} as it was last saved. `}
+            The path is relative to the project directory.
+          </DialogDescription>
+        </DialogHeader>
+        {newFile && <NewFileForm projectId={projectId} newFile={newFile} onCreated={onCreated} onCancel={onCancel} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 export default NewFileDialog

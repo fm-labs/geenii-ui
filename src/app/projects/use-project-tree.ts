@@ -76,9 +76,11 @@ export const useProjectTree = (projectId: string) => {
 
   const collapseAll = React.useCallback(() => setExpanded(new Set()), [])
 
-  /** Reload all directories loaded so far */
-  const refresh = React.useCallback(() => {
-    new Set([ROOT, ...Object.keys(dirs)]).forEach((path) => load(path))
+  /** Reload the directories loaded so far, all or those below (and including) PATH */
+  const refresh = React.useCallback((path = ROOT) => {
+    new Set([path, ...Object.keys(dirs)]).forEach((dir) => {
+      if (path === ROOT || dir === path || dir.startsWith(`${path}/`)) load(dir)
+    })
   }, [dirs, load])
 
   return { dirs, expanded, load, expand, reveal, collapse, collapseAll, refresh }

@@ -5,8 +5,10 @@ import {
   FileTerminalIcon, FileTextIcon, FileVideoIcon, FolderIcon, FolderOpenIcon, LoaderIcon, LucideIcon, RefreshCwIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
+import { ActionContextMenu, MenuGroups } from '@/components/action-menu.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
+import { isMac } from '@/app/projects/project-actions.ts'
 import { parentPath, ProjectTree, ROOT, TreeEntry } from '@/app/projects/use-project-tree.ts'
 
 const ICONS: [LucideIcon, string, string[]][] = [
@@ -91,12 +93,14 @@ const IndentGuides = ({ depth }: { depth: number }) => (
 
 const rowStyle = 'flex h-7 w-full items-center pr-2 pl-1.5 text-sm'
 
-const EntryRow = ({ entry, depth, open, busy, selected, tabStop, rowRef, onActivate, onFocus }: {
+const EntryRow = ({ entry, depth, open, busy, selected, menuOpen, tabStop, rowRef, onActivate, onFocus }: {
   entry: TreeEntry
   depth: number
   open: boolean
   busy: boolean
   selected: boolean
+  /** Whether its context menu is open */
+  menuOpen: boolean
   tabStop: boolean
   rowRef: (el: HTMLDivElement | null) => void
   onActivate: () => void
@@ -119,6 +123,7 @@ const EntryRow = ({ entry, depth, open, busy, selected, tabStop, rowRef, onActiv
         rowStyle,
         'cursor-pointer rounded-md outline-none select-none hover:bg-sidebar-accent',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        menuOpen && 'bg-sidebar-accent ring-1 ring-ring ring-inset',
         selected && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
         entry.type === 'other' && 'cursor-default opacity-50',
       )}
@@ -142,7 +147,7 @@ const TreeSkeleton = () => (
 )
 
 /** The files of the project. Directories are loaded when they are expanded. */
-const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile }: {
+const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile, actionsOf }: {
   tree: ProjectTree
   /** Path of the selected file */
   selected: string | null
@@ -150,9 +155,14 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile }: {
   onRefresh: () => void
   /** With the folder of the focused or selected entry; null if files can't be created */
   onNewFile: ((dir: string) => void) | null
+  /** The context menu of an entry, or of the project (null) */
+  actionsOf: (entry: TreeEntry | null) => MenuGroups
 }) => {
   const [showHidden, setShowHidden] = React.useState(true)
   const [focused, setFocused] = React.useState<string | null>(null)
+  /** Path of the entry whose context menu is, or was last, opened */
+  const [menuPath, setMenuPath] = React.useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = React.useState(false)
   const rowEls = React.useRef(new Map<string, HTMLDivElement>())
 
   const rows = React.useMemo(
@@ -184,7 +194,29 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile }: {
     if (path !== undefined) rowEls.current.get(path)?.focus()
   }
 
+  const entryOf = (target: Element) => {
+    const row = target.closest('[role="treeitem"]')
+    return entries.find((entry) => rowEls.current.get(entry.treePath) === row) ?? null
+  }
+
+  const menuOf = (target: Element) => {
+    const entry = entryOf(target)
+    setMenuPath(entry?.treePath ?? null)
+    // gets the focus back when the menu is closed
+    focusRow(entry?.treePath)
+    return actionsOf(entry)
+  }
+
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // macOS has no key for context menus
+    if (isMac && e.shiftKey && e.key === 'F10') {
+      const { left, bottom } = (e.target as Element).getBoundingClientRect()
+      e.target.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: left + INDENT, clientY: bottom,
+      }))
+      e.preventDefault()
+      return
+    }
     if (e.altKey || e.ctrlKey || e.metaKey) return
     // keys of the retry button are not for the tree
     const index = entries.findIndex((entry) => rowEls.current.get(entry.treePath) === e.target)
@@ -271,55 +303,58 @@ const ProjectFileTree = ({ tree, selected, onSelect, onRefresh, onNewFile }: {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-4">
-        {(!root || (root.loading && !root.entries)) ? <TreeSkeleton /> : (
-          <div role="tree" aria-label="Project files" onKeyDown={onKeyDown}>
-            {rows.map((row) => {
-              if (row.kind === 'entry') {
-                const { entry, depth } = row
-                const open = entry.type === 'dir' && tree.expanded.has(entry.treePath)
+      <ActionContextMenu groupsOf={menuOf} onOpenChange={setMenuOpen}>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-4">
+          {(!root || (root.loading && !root.entries)) ? <TreeSkeleton /> : (
+            <div role="tree" aria-label="Project files" onKeyDown={onKeyDown}>
+              {rows.map((row) => {
+                if (row.kind === 'entry') {
+                  const { entry, depth } = row
+                  const open = entry.type === 'dir' && tree.expanded.has(entry.treePath)
+                  return (
+                    <EntryRow
+                      key={entry.treePath}
+                      entry={entry}
+                      depth={depth}
+                      open={open}
+                      busy={open && !!tree.dirs[entry.treePath]?.loading}
+                      selected={entry.treePath === selected}
+                      menuOpen={menuOpen && entry.treePath === menuPath}
+                      tabStop={entry.treePath === tabStop}
+                      rowRef={(el) => {
+                        if (el) rowEls.current.set(entry.treePath, el)
+                        else rowEls.current.delete(entry.treePath)
+                      }}
+                      onActivate={() => activate(entry)}
+                      onFocus={() => setFocused(entry.treePath)}
+                    />
+                  )
+                }
                 return (
-                  <EntryRow
-                    key={entry.treePath}
-                    entry={entry}
-                    depth={depth}
-                    open={open}
-                    busy={open && !!tree.dirs[entry.treePath]?.loading}
-                    selected={entry.treePath === selected}
-                    tabStop={entry.treePath === tabStop}
-                    rowRef={(el) => {
-                      if (el) rowEls.current.set(entry.treePath, el)
-                      else rowEls.current.delete(entry.treePath)
-                    }}
-                    onActivate={() => activate(entry)}
-                    onFocus={() => setFocused(entry.treePath)}
-                  />
-                )
-              }
-              return (
-                <div key={`${row.kind}:${row.path}`} role="none" className={cn(rowStyle, 'text-xs text-muted-foreground')}>
-                  <IndentGuides depth={row.depth} />
-                  <span
-                    className={cn('min-w-0 truncate pl-5', row.kind === 'error' ? 'text-destructive' : 'italic')}
-                    title={row.text}
-                  >
-                    {row.text}
-                  </span>
-                  {row.kind === 'error' && (
-                    <button
-                      type="button"
-                      className="ml-2 shrink-0 rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => tree.load(row.path)}
+                  <div key={`${row.kind}:${row.path}`} role="none" className={cn(rowStyle, 'text-xs text-muted-foreground')}>
+                    <IndentGuides depth={row.depth} />
+                    <span
+                      className={cn('min-w-0 truncate pl-5', row.kind === 'error' ? 'text-destructive' : 'italic')}
+                      title={row.text}
                     >
-                      Retry
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                      {row.text}
+                    </span>
+                    {row.kind === 'error' && (
+                      <button
+                        type="button"
+                        className="ml-2 shrink-0 rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => tree.load(row.path)}
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </ActionContextMenu>
     </div>
   )
 }

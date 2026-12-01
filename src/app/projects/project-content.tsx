@@ -1,6 +1,7 @@
 import React from 'react'
 import { FolderIcon, FolderXIcon, ShieldAlertIcon } from 'lucide-react'
 import { cn } from 'cn'
+import { MenuGroups } from '@/components/action-menu.tsx'
 import { isAccessible, ProjectDetails } from '@/app/projects/projects-api.ts'
 import FileTabs, { tabId, tabPanelId } from '@/app/projects/file-tabs.tsx'
 import FileView from '@/app/projects/file-view.tsx'
@@ -57,6 +58,9 @@ const TabPanel = ({ path, active, className, children }: React.PropsWithChildren
   </div>
 )
 
+/** Element with the project settings in the overview */
+export const SETTINGS_ID = 'project-settings'
+
 /** The project's metadata */
 const ProjectOverview = ({ project, tree, hasUnsaved, onReload }: {
   project: ProjectDetails
@@ -87,7 +91,7 @@ const ProjectOverview = ({ project, tree, hasUnsaved, onReload }: {
         <Field label="ID"><span className="font-mono text-xs">{project.id}</span></Field>
       </dl>
       <ProjectGit git={project.git} />
-      <section className="flex flex-col gap-2">
+      <section id={SETTINGS_ID} className="flex scroll-mt-6 flex-col gap-2">
         <h2 className="text-sm font-semibold">Settings</h2>
         <ProjectSettingsEditor
           project={project}
@@ -103,7 +107,7 @@ const ProjectOverview = ({ project, tree, hasUnsaved, onReload }: {
 }
 
 /** The content area: the open files, and the project overview */
-const ProjectContent = ({ project, tree, openFiles, dirty, active, refreshKey, onSelect, onClose, onDirtyChange, onReload }: {
+const ProjectContent = ({ project, tree, openFiles, dirty, active, refreshKey, tabActions, onSelect, onClose, onDirtyChange, onReload }: {
   project: ProjectDetails
   /** null if the files are not accessible */
   tree: ProjectTree | null
@@ -113,6 +117,8 @@ const ProjectContent = ({ project, tree, openFiles, dirty, active, refreshKey, o
   /** Path of the file shown, null for the overview */
   active: string | null
   refreshKey: number
+  /** The context menu of a tab */
+  tabActions: (path: string) => MenuGroups
   onSelect: (path: string | null) => void
   onClose: (path: string) => void
   /** Has to be stable */
@@ -121,7 +127,9 @@ const ProjectContent = ({ project, tree, openFiles, dirty, active, refreshKey, o
   onReload: () => void
 }) => (
   <>
-    {openFiles.length > 0 && <FileTabs paths={openFiles} dirty={dirty} active={active} onSelect={onSelect} onClose={onClose} />}
+    {openFiles.length > 0 && (
+      <FileTabs paths={openFiles} dirty={dirty} active={active} onSelect={onSelect} onClose={onClose} actionsOf={tabActions} />
+    )}
     <TabPanel path={null} active={active === null} className="overflow-y-auto">
       <ProjectOverview project={project} tree={tree} hasUnsaved={dirty.size > 0} onReload={onReload} />
     </TabPanel>

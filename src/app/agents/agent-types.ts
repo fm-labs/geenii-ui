@@ -48,6 +48,14 @@ export const mcpServerOfTool = (tool: string) => {
 
 export const agentUrl = (name: string) => `#/agents/${encodeURIComponent(name)}`
 
+/** Route of a new chat with an agent; `draft` is put into the input, not sent */
+export const agentChatPath = (name: string, draft: string) =>
+  `/agents/${encodeURIComponent(name)}?draft=${encodeURIComponent(draft)}`
+
+/** The draft of an agent route */
+export const draftOfLocation = (location: string): string =>
+  new URLSearchParams(location.split('?')[1] ?? '').get('draft') ?? ''
+
 export const AGENTS_CONFIG_PATH = '/console/configure/agents'
 
 /** Route of an agent's configuration in the console; `edit` opens its editor */

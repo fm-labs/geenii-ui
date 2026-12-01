@@ -2,13 +2,9 @@ import * as React from 'react'
 import { FolderIcon, FolderXIcon, LockIcon, RefreshCwIcon, SearchIcon, SettingsIcon, Trash2Icon } from 'lucide-react'
 import { ProjectType } from '@/app/agents/agent-types.ts'
 import ProjectAddDialog from '@/app/console/components/project-add-dialog.tsx'
+import ProjectRemoveDialog from '@/app/projects/project-remove-dialog.tsx'
 import ProjectSettingsEditor from '@/app/projects/project-settings.tsx'
-import { projectUrl, useProjects, useRemoveProject } from '@/app/projects/projects-api.ts'
-import { requestError } from '@/app/console/components/scheduler-task-dialog.tsx'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog.tsx'
+import { projectUrl, useProjects } from '@/app/projects/projects-api.ts'
 import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import {
@@ -35,54 +31,15 @@ const ProjectSettingsDialog = ({ project, onSaved }: { project: ProjectType, onS
 )
 
 /** Button with a confirmation to remove a project */
-const ProjectRemoveDialog = ({ project, onRemoved }: { project: ProjectType, onRemoved: () => void }) => {
-  const removeProject = useRemoveProject()
+const ProjectRemoveButton = ({ project, onRemoved }: { project: ProjectType, onRemoved: () => void }) => {
   const [open, setOpen] = React.useState(false)
-  const [removing, setRemoving] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-
-  const onOpenChange = (next: boolean) => {
-    setOpen(next)
-    setError(null)
-  }
-
-  const remove = async (e: React.MouseEvent) => {
-    // stays open until it is done, and shows errors
-    e.preventDefault()
-    setRemoving(true)
-    setError(null)
-    try {
-      await removeProject(project.id)
-      setOpen(false)
-      onRemoved()
-    } catch (err) {
-      console.error('Error removing project', err)
-      setError(requestError(err))
-    } finally {
-      setRemoving(false)
-    }
-  }
-
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label={`Remove ${project.name}`} title="Remove"><Trash2Icon /></Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Remove project &quot;{project.name}&quot;?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It is removed from your projects, along with its settings{project.trusted && ', and its agents are unloaded'}.
-            The directory <span className="font-mono text-xs break-all">{project.path}</span> and its files are not touched.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">Failed to remove: {error}</p>}
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={removing} onClick={remove}>Remove</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <Button size="icon-sm" variant="ghost" aria-label={`Remove ${project.name}`} title="Remove" onClick={() => setOpen(true)}>
+        <Trash2Icon />
+      </Button>
+      <ProjectRemoveDialog project={project} open={open} onOpenChange={setOpen} onRemoved={onRemoved} />
+    </>
   )
 }
 
@@ -105,7 +62,7 @@ const ProjectRow = ({ project, onChanged }: { project: ProjectType, onChanged: (
         </div>
       </a>
       <ProjectSettingsDialog project={project} onSaved={onChanged} />
-      <ProjectRemoveDialog project={project} onRemoved={onChanged} />
+      <ProjectRemoveButton project={project} onRemoved={onChanged} />
     </div>
   )
 }

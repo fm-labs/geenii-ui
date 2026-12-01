@@ -11,7 +11,7 @@ Served by the geenii server, see `/openapi.json` (tag `projects`). Read from v0.
 | Endpoint                                        | Returns                                              | Used by          |
 |-------------------------------------------------|------------------------------------------------------|------------------|
 | `GET /api/v1/projects/`                         | `ProjectInfo[]`: id, name, path, trusted, readonly, exists | launcher, console |
-| `POST /api/v1/projects/`                        | `ProjectInfo`, body: path, trusted, readonly         | console          |
+| `POST /api/v1/projects/`                        | `ProjectInfo`, body: path, trusted, readonly; 403 outside of `allowed_project_roots` | console          |
 | `DELETE /api/v1/projects/{project_id}`          | 204; the directory is not touched                    | console          |
 | `GET, PATCH /api/v1/projects/{project_id}/settings` | `ProjectSettings`: trusted, readonly             | console, workspace (PATCH) |
 | `GET /api/v1/projects/{project_id}`             | `ProjectDetails`: + agents, skills, mcp_servers      | workspace        |
@@ -71,7 +71,9 @@ Files, in `src/app/projects/`:
 | `text-view.tsx`, `code-view.css` | Text with line numbers and syntax highlighting                   |
 | `markdown-view.tsx`     | Rendered markdown                                                         |
 | `text-editor.tsx`, `use-file-draft.ts` | Text editor; unsaved changes of a file                     |
-| `new-file-dialog.tsx`, `discard-dialog.tsx` | Popups: new file, unsaved changes                     |
+| `new-file-dialog.tsx`, `discard-dialog.tsx` | Popups: new or duplicate file, unsaved changes                     |
+| `project-actions.ts`    | Actions of the project, its folders and its files                         |
+| `project-menu.tsx`, `project-remove-dialog.tsx` | "…" menu of the header; confirmation      |
 | `image-view.tsx`        | Images                                                                    |
 | `file-types.ts`         | File kinds, languages, link resolution                                    |
 | `project-page.tsx`      | Route element: loads the project and puts the parts together              |
@@ -108,12 +110,25 @@ Files, in `src/app/projects/`:
       a text area on top of the highlighted text, up to 1 MB. Line endings of the file are kept.
 - [x] New file (`PUT file` with `create_dirs`), refused if the file exists
 - [ ] Detect changes on disk before saving (compare `modified`)
-- [ ] Rename, move, delete, new folder, upload (needs new endpoints)
+- [ ] Rename, move, delete, new folder, upload (needs new endpoints); to be added to the context menus
+
+### Actions
+
+Defined in `project-actions.ts`, as data for context menus and dropdowns (`components/action-menu.tsx`).
+
+- [x] Project: new file, refresh, ask agent, copy path, reveal, settings, remove. In the header ("…"), and as the context
+      menu of the empty area of the tree
+- [x] Folder: expand/collapse, refresh, ask agent, new file, copy (relative) path, reveal
+- [x] File: open, ask agent, new file, duplicate, copy (relative) path, download (web), reveal. Also in the tabs, with
+      close, close others, close all
+- [x] Ask agent: opens a chat with an agent defined in the project, with the path in the input (not sent)
+- [x] Reveal in Finder / file manager: desktop app with a local server only
+- [x] Shift+F10 opens the context menu of the focused entry
 
 ### Phase 4: geenii actions
 
 - [ ] Agents of the project in the workspace, chat next to the content
-- [ ] Invoke agents on a file or folder (context menu in the tree)
+- [x] Invoke agents on a file or folder (context menu in the tree, see "Actions")
 - [x] Agents, skills and MCP servers defined in `.geenii`, in the overview; invalid ones with their error, all as links
       to the file they are in. Reloaded by the refresh of the tree.
 - [x] Git info: branch, upstream, changes, last commit and remotes in the overview; branch in the header

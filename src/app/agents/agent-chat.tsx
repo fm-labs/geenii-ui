@@ -26,12 +26,14 @@ const AgentChatHeader = ({ children, onNewChat }: { children: React.ReactNode, o
  * xchat bound to one agent: each conversation is a new /chats session with this agent.
  * There is no session list; "New chat" starts over (the previous session stays on the server).
  */
-const AgentChat = ({ agent, header, className, contextId }: {
+const AgentChat = ({ agent, header, className, contextId, initialDraft }: {
   agent: AgentType
   /** Left part of the card header, e.g. the agent's short info; defaults to the agent's name */
   header?: React.ReactNode
   className?: string
   contextId?: string
+  /** Text the input starts with */
+  initialDraft?: string
 }) => {
   const { apiBaseUrl } = useApi()
   const notify = useNotification()
@@ -53,6 +55,7 @@ const AgentChat = ({ agent, header, className, contextId }: {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <Chat
             className="mx-auto min-h-full w-full max-w-3xl px-4"
+            initialDraft={initialDraft}
             placeholder={`Message ${title} …`}
             empty={
               <div className="flex flex-col items-center gap-2 text-center">
