@@ -44,7 +44,7 @@ const AppFrame = ({ app, url }: { app: GeeAppInfo, url: string }) => {
       allow: 'microphone',
       referrerPolicy: 'no-referrer',
       style: {
-        height: fullSize ? '100vh':'80vh',
+        height: fullSize ? 'calc(100vh - 70px)':'80vh',
       },
     }
   }, [url, app.title, fullSize])

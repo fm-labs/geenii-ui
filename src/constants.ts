@@ -32,7 +32,6 @@ export const FEATURE_TAURI_TITLEBAR_ENABLED = import.meta.env.VITE_FEATURE_TAURI
 
 
 export const FEATURE_APPS_ENABLED = import.meta.env.VITE_FEATURE_APPS_ENABLED === 'true' || false;
-export const FEATURE_APPS_MARKETPLACE = import.meta.env.VITE_FEATURE_APPS_MARKETPLACE === 'true' || false;
 
 export const CHAT_TYPEWRITER_ENABLED = import.meta.env.VITE_CHAT_TYPEWRITER_ENABLED === 'true' || false;
 

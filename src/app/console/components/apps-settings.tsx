@@ -14,8 +14,6 @@ import {
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { cn } from 'cn'
-import MarketplaceView, { MARKETPLACE_COUNT } from '@/app/apps/marketplace-view.tsx'
-import { FEATURE_APPS_MARKETPLACE } from '@/constants.ts'
 import { useApi } from '@/context/api-context.tsx'
 import {
   AppControls, AppSettingToggle, AppStatusBadge, AppStatusDot, DaemonNotRunning, fmtUptime, Notice,
@@ -113,15 +111,12 @@ const AddAppDialog = ({ daemonRunning, onAdded }: {
   )
 }
 
-type AppsTab = 'installed' | 'available' | 'marketplace'
+type AppsTab = 'installed' | 'available'
 
-const ALL_TABS: { id: AppsTab, label: string, title: string }[] = [
+const TABS: { id: AppsTab, label: string, title: string }[] = [
   { id: 'installed', label: 'Installed', title: 'Enabled apps: they can be started and autostarted' },
   { id: 'available', label: 'Available', title: 'Apps found in the app directories that are not enabled' },
-  { id: 'marketplace', label: 'Marketplace', title: 'Apps from the app catalog' },
 ]
-
-const TABS = ALL_TABS.filter(({ id }) => id !== 'marketplace' || FEATURE_APPS_MARKETPLACE)
 
 /**
  * Install (enable) or uninstall (disable and stop) an app; the app's files stay where they are.
@@ -294,14 +289,11 @@ const AppsSettings = () => {
   const daemonRunning = !!data?.daemon.running
 
   const apps = React.useMemo(() => [...(data?.apps ?? [])].sort((a, b) => a.title.localeCompare(b.title)), [data])
-  const byTab: Record<Exclude<AppsTab, 'marketplace'>, GeeAppInfo[]> = {
+  const byTab: Record<AppsTab, GeeAppInfo[]> = {
     installed: apps.filter((a) => a.enabled),
     available: apps.filter((a) => !a.enabled),
   }
-  const counts: Record<AppsTab, number> = {
-    installed: byTab.installed.length, available: byTab.available.length, marketplace: MARKETPLACE_COUNT,
-  }
-  const shown = tab === 'marketplace' ? [] : byTab[tab].filter((a) => matchesAppQuery(a, query))
+  const shown = byTab[tab].filter((a) => matchesAppQuery(a, query))
 
   const onDone = (text: string, warn?: boolean) => {
     setNotice({ text, warn })
@@ -339,7 +331,7 @@ const AppsSettings = () => {
                     className={cn('flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition-colors',
                       tab === id ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
               {label}
-              {data && <span className="text-xs text-muted-foreground tabular-nums">{counts[id]}</span>}
+              {data && <span className="text-xs text-muted-foreground tabular-nums">{byTab[id].length}</span>}
             </button>
           ))}
         </div>
@@ -351,7 +343,7 @@ const AppsSettings = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-              placeholder={tab === 'marketplace' ? 'Search the marketplace…' : 'Filter apps…'}
+              placeholder="Filter apps…"
               aria-label="Filter apps"
               className="h-8 w-48 pr-7 pl-8 [&::-webkit-search-cancel-button]:hidden"
             />
@@ -381,7 +373,7 @@ const AppsSettings = () => {
       </div>
       <Notice notice={notice} onDismiss={() => setNotice(null)} />
       {data && !daemonRunning && <DaemonNotRunning what="app settings can't be changed" />}
-      {data && tab !== 'marketplace' && shown.length === 0 && (
+      {data && shown.length === 0 && (
         <div className="text-sm text-muted-foreground">
           {query.trim() ? <>No apps match “{query.trim()}”.</> : tab === 'installed'
             ? byTab.available.length > 0 ? 'No apps installed. Install one from the Available tab.' : 'No apps installed.'
@@ -389,15 +381,9 @@ const AppsSettings = () => {
         </div>
       )}
 
-      {FEATURE_APPS_MARKETPLACE && tab === 'marketplace' && (
-        <div role="tabpanel"><MarketplaceView apps={apps} query={query} onDone={(text, warn) => setNotice({ text, warn })} /></div>
-      )}
-
-      {tab !== 'marketplace' && (
-        <div role="tabpanel" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((app) => <AppCard key={app.name} app={app} daemonRunning={daemonRunning} onDone={onDone} />)}
-        </div>
-      )}
+      <div role="tabpanel" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((app) => <AppCard key={app.name} app={app} daemonRunning={daemonRunning} onDone={onDone} />)}
+      </div>
     </div>
   )
 }
