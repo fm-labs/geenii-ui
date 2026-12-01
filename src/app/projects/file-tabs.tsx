@@ -62,7 +62,7 @@ const FileTabs = ({ paths, dirty, active, onSelect, onClose, actionsOf }: {
         role="tablist"
         aria-label="Open files"
         tabIndex={-1}
-        className="flex h-9 shrink-0 overflow-x-auto overflow-y-hidden border-b bg-muted/40 outline-none [scrollbar-width:none]"
+        className="flex h-10 shrink-0 overflow-x-auto overflow-y-hidden border-b bg-muted/40 outline-none [scrollbar-width:none]"
       >
         {tabs.map((path) => {
           const isActive = path === active
