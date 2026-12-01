@@ -4,11 +4,10 @@ import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
 import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
-import {
-  fileOfLocation, isAccessible, isReadonly, ProjectDetails, projectFilePath, useProject,
-} from '@/app/projects/projects-api.ts'
+import { fileOfLocation, isAccessible, ProjectDetails, projectFilePath, useProject } from '@/app/projects/projects-api.ts'
 import ProjectContent from '@/app/projects/project-content.tsx'
 import ProjectFileTree from '@/app/projects/project-file-tree.tsx'
+import { GitBadge } from '@/app/projects/project-git.tsx'
 import ProjectLayout from '@/app/projects/project-layout.tsx'
 import { useProjectTree } from '@/app/projects/use-project-tree.ts'
 
@@ -25,14 +24,15 @@ const ProjectHeader = ({ project }: { project: ProjectDetails | null }) => (
         </span>
       </div>
     ) : <div className="flex-1" />}
+    {project?.git && <GitBadge git={project.git} className="mr-1 shrink-0" />}
     {project && !project.exists && (
       <Badge variant="outline"><FolderXIcon /> Not found</Badge>
     )}
     {project && project.exists && !project.trusted && (
       <Badge variant="outline" className="text-amber-600 dark:text-amber-400"><ShieldAlertIcon /> Not trusted</Badge>
     )}
-    {project && project.exists && isReadonly(project) && (
-      <Badge variant="outline" title="The files of this project must not be changed"><LockIcon /> Read-only</Badge>
+    {project && project.exists && project.readonly && (
+      <Badge variant="outline" title="The files of this project can't be changed"><LockIcon /> Read-only</Badge>
     )}
   </>
 )
@@ -83,6 +83,7 @@ const ProjectWorkspace = ({ project, onReload }: { project: ProjectDetails, onRe
         refreshKey={refreshKey}
         onSelect={select}
         onClose={close}
+        onReload={onReload}
       />
     </ProjectLayout>
   )
@@ -111,7 +112,7 @@ const ProjectView = ({ projectId }: { projectId: string }) => {
         </div>
       )}
       {!error && !project && <Skeleton className="m-6 h-40 rounded-xl" />}
-      {project && <ProjectContent project={project} tree={null} openFiles={[]} active={null} refreshKey={0} onSelect={() => {}} onClose={() => {}} />}
+      {project && <ProjectContent project={project} tree={null} openFiles={[]} active={null} refreshKey={0} onSelect={() => {}} onClose={() => {}} onReload={reload} />}
     </ProjectLayout>
   )
 }

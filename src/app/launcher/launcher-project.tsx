@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { agentUrl, AgentType, projectOfAgent, ProjectType } from '@/app/agents/agent-types.ts'
 import { AgentIcon, agentTitle } from '@/app/launcher/launcher-agents-shared.tsx'
-import { isReadonly, projectUrl } from '@/app/projects/projects-api.ts'
+import { projectUrl } from '@/app/projects/projects-api.ts'
 
 /** The last segment of the project path, e.g. "geenii" for "/Users/me/workspaces/geenii" */
 export const projectName = (project: ProjectType) =>
@@ -66,7 +66,7 @@ const ProjectAgents = ({ project, agents }: { project: ProjectType, agents: Agen
 const ProjectTile = ({ project, agents }: { project: ProjectType, agents: AgentType[] }) => {
   const Icon = project.exists ? FolderIcon : FolderXIcon
   const status = !project.exists ? 'directory not found'
-    : [!project.trusted && 'not trusted', isReadonly(project) && 'read-only'].filter(Boolean).join(', ')
+    : [!project.trusted && 'not trusted', project.readonly && 'read-only'].filter(Boolean).join(', ')
   return (
     <PopoverPrimitive.Root>
       <div className="group flex w-36 flex-col items-center">

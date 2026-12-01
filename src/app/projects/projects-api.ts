@@ -1,4 +1,5 @@
 import React from 'react'
+import { ApiError, readProblem } from '@/api/api-error.ts'
 import { useApi } from '@/context/api-context.tsx'
 import { ProjectType } from '@/app/agents/agent-types.ts'
 
@@ -43,6 +44,39 @@ export type ProjectMcpServer = {
   error: string | null
 }
 
+export type GitCommit = {
+  hash: string
+  author: string
+  /** Unix timestamp (seconds) */
+  date: number
+  subject: string
+}
+
+/** Numbers of changed files; one with both staged and unstaged changes counts for both, an untracked directory as one */
+export type GitStatus = {
+  clean: boolean
+  staged: number
+  unstaged: number
+  untracked: number
+  conflicts: number
+}
+
+/** If git fails, only `error` is set */
+export type GitInfo = {
+  /** null if HEAD is detached */
+  branch: string | null
+  /** null if there are no commits yet */
+  commit: GitCommit | null
+  upstream: string | null
+  /** null without upstream */
+  ahead: number | null
+  behind: number | null
+  status: GitStatus | null
+  /** Urls by name */
+  remotes: Record<string, string>
+  error: string | null
+}
+
 /**
  * A project as returned by GET /api/v1/projects/{project_id}; more metadata will be added by the server.
  * The definitions are null if the project is not accessible, and missing with older servers.
@@ -51,6 +85,8 @@ export type ProjectDetails = ProjectType & {
   agents?: ProjectAgent[] | null
   skills?: ProjectSkill[] | null
   mcp_servers?: ProjectMcpServer[] | null
+  /** Also null if the project directory isn't the root of a git repository or worktree */
+  git?: GitInfo | null
 }
 
 /** "other": neither file nor directory, or a symlink leading out of the project. Symlinks have the type of their target. */
@@ -86,6 +122,15 @@ export type ProjectFile = {
   content: string
 }
 
+/** Body (partial) and response of PATCH /api/v1/projects/{project_id}/settings */
+export type ProjectSettings = { trusted: boolean, readonly: boolean }
+
+/** Body of POST /api/v1/projects/ */
+export type AddProjectInput = ProjectSettings & {
+  /** Absolute, of an existing directory */
+  path: string
+}
+
 /** Route of a project's workspace */
 export const projectPath = (project: Pick<ProjectType, 'id'>) => `/project/${encodeURIComponent(project.id)}`
 
@@ -115,11 +160,40 @@ export const projectFileApiPath = (projectId: string, path: string) =>
 /** Whether the files of the project are accessible */
 export const isAccessible = (project: ProjectType) => project.trusted && project.exists
 
-/** The `readonly` setting of a project that doesn't have it: untrusted projects are read-only */
-export const defaultReadonly = (trusted: boolean) => !trusted
+/** Adds an existing directory as a project to the user settings */
+export const useAddProject = () => {
+  const { fetchJson } = useApi()
+  return React.useCallback((input: AddProjectInput): Promise<ProjectType> => fetchJson('/api/v1/projects/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }), [fetchJson])
+}
 
-/** Whether the files of the project must not be changed */
-export const isReadonly = (project: ProjectType) => project.readonly ?? defaultReadonly(project.trusted)
+/** Removes a project from the user settings; its directory is not touched */
+export const useRemoveProject = () => {
+  const { fetch } = useApi()
+  return React.useCallback(async (projectId: string): Promise<void> => {
+    // 204 without a body, so not fetchJson
+    const response = await fetch(projectApiPath(projectId), { method: 'DELETE' })
+    // 404: already removed
+    if (!response.ok && response.status !== 404) throw new ApiError(response.status, await readProblem(response))
+  }, [fetch])
+}
+
+/** Changes the given settings of a project, the others stay. Returns all of its settings. */
+export const useUpdateProjectSettings = () => {
+  const { fetchJson } = useApi()
+  return React.useCallback(
+    (projectId: string, settings: Partial<ProjectSettings>): Promise<ProjectSettings> =>
+      fetchJson(`${projectApiPath(projectId)}/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      }),
+    [fetchJson],
+  )
+}
 
 /** The projects configured in the user settings; null until they are loaded. */
 export const useProjects = () => {

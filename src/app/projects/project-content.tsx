@@ -1,10 +1,12 @@
 import React from 'react'
 import { FolderIcon, FolderXIcon, ShieldAlertIcon } from 'lucide-react'
 import { cn } from 'cn'
-import { isAccessible, isReadonly, ProjectDetails } from '@/app/projects/projects-api.ts'
+import { isAccessible, ProjectDetails } from '@/app/projects/projects-api.ts'
 import FileTabs, { tabId, tabPanelId } from '@/app/projects/file-tabs.tsx'
 import FileView from '@/app/projects/file-view.tsx'
 import ProjectDefinitions from '@/app/projects/project-definitions.tsx'
+import ProjectGit from '@/app/projects/project-git.tsx'
+import ProjectSettingsEditor from '@/app/projects/project-settings.tsx'
 import { ProjectTree, ROOT, TreeEntry } from '@/app/projects/use-project-tree.ts'
 
 const Field = ({ label, children }: React.PropsWithChildren<{ label: string }>) => (
@@ -31,7 +33,7 @@ const AccessNotice = ({ project }: { project: ProjectDetails }) => {
         <p className="font-medium">{project.exists ? 'This project is not trusted' : 'Directory not found'}</p>
         <p className="text-muted-foreground">
           {project.exists
-            ? 'Its files are only accessible once it is marked as trusted under "projects" in settings.json.'
+            ? 'Its files are only accessible once it is marked as trusted in the settings below.'
             : 'The project directory does not exist. Create it, or change its path under "projects" in settings.json.'}
         </p>
       </div>
@@ -56,7 +58,11 @@ const TabPanel = ({ path, active, className, children }: React.PropsWithChildren
 )
 
 /** The project's metadata */
-const ProjectOverview = ({ project, tree }: { project: ProjectDetails, tree: ProjectTree | null }) => {
+const ProjectOverview = ({ project, tree, onReload }: {
+  project: ProjectDetails
+  tree: ProjectTree | null
+  onReload: () => void
+}) => {
   const entries = tree?.dirs[ROOT]?.entries
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-12">
@@ -75,18 +81,21 @@ const ProjectOverview = ({ project, tree }: { project: ProjectDetails, tree: Pro
       <dl className="divide-y rounded-xl border bg-card">
         <Field label="Path"><span className="font-mono text-xs">{project.path}</span></Field>
         <Field label="Directory">{project.exists ? 'Exists' : 'Not found'}</Field>
-        <Field label="Trusted">{project.trusted ? 'Yes' : 'No'}</Field>
-        <Field label="Read-only">{isReadonly(project) ? 'Yes' : 'No'}</Field>
         {entries && <Field label="Contents">{topLevelSummary(entries)}</Field>}
         <Field label="ID"><span className="font-mono text-xs">{project.id}</span></Field>
       </dl>
+      <ProjectGit git={project.git} />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold">Settings</h2>
+        <ProjectSettingsEditor project={project} onSaved={onReload} className="rounded-xl border bg-card p-4" />
+      </section>
       <ProjectDefinitions project={project} />
     </div>
   )
 }
 
 /** The content area: the open files, and the project overview */
-const ProjectContent = ({ project, tree, openFiles, active, refreshKey, onSelect, onClose }: {
+const ProjectContent = ({ project, tree, openFiles, active, refreshKey, onSelect, onClose, onReload }: {
   project: ProjectDetails
   /** null if the files are not accessible */
   tree: ProjectTree | null
@@ -96,11 +105,13 @@ const ProjectContent = ({ project, tree, openFiles, active, refreshKey, onSelect
   refreshKey: number
   onSelect: (path: string | null) => void
   onClose: (path: string) => void
+  /** Reloads the project details */
+  onReload: () => void
 }) => (
   <>
     {openFiles.length > 0 && <FileTabs paths={openFiles} active={active} onSelect={onSelect} onClose={onClose} />}
     <TabPanel path={null} active={active === null} className="overflow-y-auto">
-      <ProjectOverview project={project} tree={tree} />
+      <ProjectOverview project={project} tree={tree} onReload={onReload} />
     </TabPanel>
     {openFiles.map((path) => (
       <TabPanel key={path} path={path} active={path === active}>

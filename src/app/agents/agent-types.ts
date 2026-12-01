@@ -63,8 +63,8 @@ export type ProjectType = {
   path: string
   trusted: boolean
   exists: boolean
-  /** Missing with older servers; use isReadonly() */
-  readonly?: boolean | null
+  /** The files of the project can't be changed */
+  readonly: boolean
 }
 
 /** The project containing the agent's working dir (the innermost one for nested projects), or null. */
