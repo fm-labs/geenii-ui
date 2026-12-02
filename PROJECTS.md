@@ -14,7 +14,7 @@ Served by the geenii server, see `/openapi.json` (tag `projects`). Read from v0.
 | `POST /api/v1/projects/`                        | `ProjectInfo`, body: path, trusted, readonly; 403 outside of `allowed_project_roots` | console          |
 | `DELETE /api/v1/projects/{project_id}`          | 204; the directory is not touched                    | console          |
 | `GET, PATCH /api/v1/projects/{project_id}/settings` | `ProjectSettings`: trusted, readonly             | console, workspace (PATCH) |
-| `GET /api/v1/projects/{project_id}`             | `ProjectDetails`: + agents, skills, mcp_servers      | workspace        |
+| `GET /api/v1/projects/{project_id}`             | `ProjectDetails`: + agents, skills, mcp_servers, integrations, git | workspace        |
 | `GET /api/v1/projects/{project_id}/dir?path=`   | `ProjectDir`: entries of one directory               | file tree        |
 | `GET /api/v1/projects/{project_id}/file?path=`  | `ProjectFile`: utf-8 or base64 content (max. 10 MB)  | file view        |
 | `PUT /api/v1/projects/{project_id}/file?path=`  | `ProjectFileInfo`, 201 if created                    | editor, new file |
@@ -29,13 +29,39 @@ What this means for the UI:
   its own paths (parent path + name), so that a linked directory and its target stay separate nodes.
 - Files of untrusted projects are not accessible (403), and missing directories are a 404. The details are
   available in both cases, so the workspace checks them first and explains instead of requesting files.
-- `agents`, `skills` and `mcp_servers` of the details are null if the project is not accessible. Invalid definitions are
+- `agents`, `skills`, `mcp_servers` and `integrations` of the details are null if the project is not accessible. Invalid definitions are
   included, with an `error`. The values of `env` and `headers` of MCP servers are masked, so only the names are shown.
 - There are no endpoints yet to create, rename, move or delete entries (besides writing a file), or to watch for changes.
 - Project settings (`trusted`, `readonly`) are saved in the user settings by the server. A change of `trusted` reloads
   its agents. Files of `readonly` projects can't be written through the API (403); agent tools don't check it.
 - Untrusted projects are to be read-only by default. The server's default is `false` for all projects, so the UI always
   sends `readonly` when it adds one.
+
+### Proposed: free metadata (`meta`)
+
+Not implemented by the server yet. A key-value object per project, for data that the server stores but doesn't act on
+(e.g. label, color, pinned, notes). What the server acts on stays a typed setting (`trusted`, `readonly`, ...).
+
+Stored next to the settings of the project, so it is removed with the project:
+
+```json
+"projects": { "/path/to/project": { "trusted": true, "readonly": false, "meta": { "ui.pinned": true } } }
+```
+
+| Endpoint                                   | Body                      | Returns             |
+|--------------------------------------------|---------------------------|---------------------|
+| `GET /api/v1/projects/{project_id}/meta`   |                           | the whole object    |
+| `PATCH /api/v1/projects/{project_id}/meta` | the keys to change        | the whole object    |
+
+- `meta` is also part of `ProjectInfo` (and so of `ProjectDetails`), as the project list may show it. `{}` by default, and
+  if the stored value isn't an object.
+- PATCH replaces the values of the given keys (nested values are not merged), and removes the keys that are `null`. The
+  other keys stay. The merge has to be done inside of `update_user_settings()`: `update_project_settings()` would replace
+  the whole object, and lose concurrent changes.
+- Keys: `[A-Za-z0-9_.-]{1,64}`, with the owner as prefix (`ui.`, `<plugin>.`). Values: any JSON.
+- Limits: 64 keys, 16 KB as JSON for the whole object (413).
+- Also for untrusted, readonly and missing projects: it isn't part of the project directory. No reload of the agents.
+- Never part of agent prompts, and not for secrets: it is neither masked nor encrypted. Only its keys are logged.
 
 ## UI
 
@@ -61,10 +87,12 @@ Files, in `src/app/projects/`:
 | `projects-api.ts`       | API types, URL helpers, `useProject`, `useProjectFile`                    |
 | `use-project-tree.ts`   | Tree state: loaded directories, expanded paths, lazy loading, refresh      |
 | `project-file-tree.tsx` | The tree itself: rows, icons, keyboard navigation, toolbar                |
-| `project-layout.tsx`    | Header slot and the two panes: resizable, collapsible (kept in localStorage) |
+| `project-layout.tsx`    | Header slot and the panes: files (resizable, collapsible) and chat (resizable, toggled in the header), kept in localStorage |
+| `project-chat.tsx`      | Chat pane: xchat with the agents of the project, previous chats            |
 | `project-content.tsx`   | Content area: tabs with the project overview and the open files           |
 | `project-git.tsx`       | Git section of the overview, git badge of the header                      |
 | `project-settings.tsx`  | Editor of the project settings                                            |
+| `project-integrations.tsx` | Integrations: other tools and programming environments with files or folders in the project directory |
 | `project-definitions.tsx` | Agents, skills and MCP servers in the overview                          |
 | `file-tabs.tsx`         | Tab bar                                                                   |
 | `file-view.tsx`         | An open file: path, actions, viewer by file type, errors                  |
@@ -121,17 +149,27 @@ Defined in `project-actions.ts`, as data for context menus and dropdowns (`compo
 - [x] Folder: expand/collapse, refresh, ask agent, new file, copy (relative) path, reveal
 - [x] File: open, ask agent, new file, duplicate, copy (relative) path, download (web), reveal. Also in the tabs, with
       close, close others, close all
-- [x] Ask agent: opens a chat with an agent defined in the project, with the path in the input (not sent)
+- [x] Ask agent: opens the chat pane with an agent of the project, and adds the path to its input (not sent)
 - [x] Reveal in Finder / file manager: desktop app with a local server only
 - [x] Shift+F10 opens the context menu of the focused entry
 
 ### Phase 4: geenii actions
 
-- [ ] Agents of the project in the workspace, chat next to the content
+- [x] Resizable chat pane on the right, toggled in the header: agent picker (the default agent first), previous chats, new chat
+- [x] The tree, the open files and the project details are refreshed after each turn of an agent. Files with unsaved
+      changes are not reloaded; saving them overwrites the changes of the agent (see phase 3, detect changes)
 - [x] Invoke agents on a file or folder (context menu in the tree, see "Actions")
 - [x] Agents, skills and MCP servers defined in `.geenii`, in the overview; invalid ones with their error, all as links
       to the file they are in. Reloaded by the refresh of the tree.
 - [x] Git info: branch, upstream, changes, last commit and remotes in the overview; branch in the header
+
+### Metadata
+
+- [x] Integrations (`.claude`, `.codex`, `.vscode`, `.idea`, `package.json`, ...) in the overview; detected by the server, see
+      `project_integrations.py` in geenii
+- [ ] Server: `meta` endpoints (see "Proposed: free metadata")
+- [ ] API types, read and change the metadata of a project
+- [ ] Editor of the keys and values in the overview; other views use the keys they know
 
 ### Console: manage projects
 

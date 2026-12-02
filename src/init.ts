@@ -22,7 +22,7 @@ export const initTauriXapi = async (): Promise<IAiClient> => {
 
 export const initTauriDockerApiClient = async (): Promise<IDockerApiClient> => {
     console.log("Initializing Tauri Docker Client");
-    const component = await import("./components/tauri/tauri-docker-api.ts");
+    const component = await import("@/tauri/tauri-docker-api.ts");
     if (!component?.default) {
         throw new Error("Tauri Docker client not found");
     }

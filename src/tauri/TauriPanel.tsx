@@ -1,9 +1,9 @@
 import React from 'react'
-import { AppContext } from '../../context/app-context.tsx'
-import TauriUpdaterPanelItem from '@/components/tauri/TauriUpdaterPanelItem.tsx'
-import TauriServicesPanelItem from '@/components/tauri/TauriServicesPanelItem.tsx'
-import TauriSettingsPanelItem from '@/components/tauri/TauriSettingsPanelItem.tsx'
-import { TauriPanelProvider, useTauriPanel } from '@/components/tauri/TauriPanelContext.tsx'
+import { AppContext } from '../context/app-context.tsx'
+import TauriUpdaterPanelItem from '@/tauri/TauriUpdaterPanelItem.tsx'
+import TauriServicesPanelItem from '@/tauri/TauriServicesPanelItem.tsx'
+import TauriSettingsPanelItem from '@/tauri/TauriSettingsPanelItem.tsx'
+import { TauriPanelProvider, useTauriPanel } from '@/tauri/TauriPanelContext.tsx'
 
 const TauriPanel = () => {
   const { isTauri, apiInfo } = React.useContext(AppContext)

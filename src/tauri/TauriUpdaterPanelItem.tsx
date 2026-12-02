@@ -5,7 +5,7 @@ import { InfoIcon, MonitorCogIcon, MonitorIcon, RefreshCcw, RefreshCcwDot } from
 import useNotification from '@/hooks/useNotification.ts'
 import { TAURI_UPDATER_CHECK_INTERVAL } from '@/constants.ts'
 import '@/Animate.scss'
-import PanelIconButton from '@/components/tauri/PanelIconButton.tsx'
+import PanelIconButton from '@/tauri/PanelIconButton.tsx'
 
 const sleep = async (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 

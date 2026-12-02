@@ -1,5 +1,5 @@
 import React from 'react'
-import TauriCommandButton from '@/components/tauri/TauriCommandButton.tsx'
+import TauriCommandButton from '@/tauri/TauriCommandButton.tsx'
 
 
 const TAURI_COMMANDS: any[] = [

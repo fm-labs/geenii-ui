@@ -1,7 +1,7 @@
 import { SettingsIcon } from 'lucide-react'
 import React from 'react'
-import { useTauriPanel } from '@/components/tauri/TauriPanelContext.tsx'
-import TauriCommands from '@/components/tauri/TauriCommands.tsx'
+import { useTauriPanel } from '@/tauri/TauriPanelContext.tsx'
+import TauriCommands from '@/tauri/TauriCommands.tsx'
 
 const TauriSettingsPanelItem = () => {
   const { setBody, setIsOpen, isOpen } = useTauriPanel()

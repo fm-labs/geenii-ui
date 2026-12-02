@@ -7,8 +7,8 @@ import { ApiProvider } from '@/context/api-context.tsx'
 import AppearanceSettingsSync from '@/components/appearance-settings-sync.tsx'
 import './tailwind.css'
 import './App.scss'
-import TauriWrapper from '@/components/tauri/TauriWrapper.tsx'
-import DesktopStartupGate from '@/components/tauri/DesktopStartupGate.tsx'
+import TauriWrapper from '@/tauri/TauriWrapper.tsx'
+import DesktopStartupGate from '@/tauri/DesktopStartupGate.tsx'
 
 const DesktopApp = () => {
   return (
