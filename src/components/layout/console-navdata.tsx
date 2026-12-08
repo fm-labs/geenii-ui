@@ -59,6 +59,10 @@ export const consoleNavData = {
         //   url: '#/console/catalog/apps',
         // },
         {
+          title: 'Setup',
+          url: '#/setup',
+        },
+        {
           title: 'Ollama Models',
           url: '#/console/catalog/models',
         },

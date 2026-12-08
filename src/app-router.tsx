@@ -14,6 +14,7 @@ import SystemPage from '@/app/console/system-page.tsx'
 import LauncherPage from '@/app/launcher/launcher-page.tsx'
 import AppPage from '@/app/apps/app-page.tsx'
 import ProjectPage from '@/app/projects/project-page.tsx'
+import SetupPage from '@/app/setup/setup-page.tsx'
 import { mayNavigate } from '@/features/routing/navigation-guard.ts'
 import { Route, RouteContext, RouteMatch } from '@/features/routing/route-context.ts'
 
@@ -61,6 +62,10 @@ const AppRouter = () => {
       {
         path: '/',
         element: <LauncherPage />,
+      },
+      {
+        path: '/setup',
+        element: <SetupPage />,
       },
       {
         path: '/chat',

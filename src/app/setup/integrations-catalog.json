@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "name": "geenii-provider-ollama",
+      "label": "Ollama",
+      "category": "ai-provider",
+      "provider": "ollama",
+      "description": "Run open models locally (Llama, Mistral, Qwen, Gemma, …) on your own machine.",
+      "icon_url": "/assets/brands/ollama.svg",
+      "website_url": "https://ollama.com",
+      "tags": ["local", "free"],
+      "input_schema": {
+        "type": "object",
+        "required": ["base_url"],
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "title": "Server URL",
+            "description": "Address of the Ollama server.",
+            "default": "http://localhost:11434"
+          },
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "description": "Only needed for Ollama Cloud or a server behind an authenticating proxy.",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-openai",
+      "label": "OpenAI",
+      "category": "ai-provider",
+      "provider": "openai",
+      "description": "GPT models, image generation, speech and transcription.",
+      "icon_url": "/assets/brands/openai.svg",
+      "website_url": "https://platform.openai.com",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "description": "Create one at platform.openai.com/api-keys.",
+            "writeOnly": true
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organization ID"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base URL",
+            "default": "https://api.openai.com/v1"
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-anthropic",
+      "label": "Anthropic",
+      "category": "ai-provider",
+      "provider": "anthropic",
+      "description": "Claude models for chat, coding and agents.",
+      "icon_url": "/assets/brands/anthropic.svg",
+      "website_url": "https://console.anthropic.com",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "description": "Create one at console.anthropic.com/settings/keys.",
+            "writeOnly": true
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base URL",
+            "default": "https://api.anthropic.com"
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-google",
+      "label": "Google Gemini",
+      "category": "ai-provider",
+      "provider": "google",
+      "description": "Gemini models through the Google AI Studio API.",
+      "icon_url": "https://cdn.simpleicons.org/googlegemini",
+      "website_url": "https://aistudio.google.com",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-mistral",
+      "label": "Mistral AI",
+      "category": "ai-provider",
+      "provider": "mistral",
+      "description": "Mistral and Codestral models from La Plateforme.",
+      "icon_url": "https://cdn.simpleicons.org/mistralai",
+      "website_url": "https://console.mistral.ai",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-groq",
+      "label": "Groq",
+      "category": "ai-provider",
+      "provider": "groq",
+      "description": "Very fast inference for open models.",
+      "icon_url": "https://cdn.simpleicons.org/groq",
+      "website_url": "https://console.groq.com",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-openrouter",
+      "label": "OpenRouter",
+      "category": "ai-provider",
+      "provider": "openrouter",
+      "description": "One API key for hundreds of models from many providers.",
+      "icon_url": "https://cdn.simpleicons.org/openrouter",
+      "website_url": "https://openrouter.ai",
+      "tags": ["cloud", "aggregator"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-deepseek",
+      "label": "DeepSeek",
+      "category": "ai-provider",
+      "provider": "deepseek",
+      "description": "DeepSeek chat and reasoning models.",
+      "icon_url": "https://cdn.simpleicons.org/deepseek",
+      "website_url": "https://platform.deepseek.com",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-xai",
+      "label": "xAI",
+      "category": "ai-provider",
+      "provider": "xai",
+      "description": "Grok models.",
+      "icon_url": "https://cdn.simpleicons.org/x",
+      "website_url": "https://console.x.ai",
+      "tags": ["cloud"],
+      "input_schema": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-azure-openai",
+      "label": "Azure OpenAI",
+      "category": "ai-provider",
+      "provider": "azure",
+      "description": "OpenAI models deployed in your Azure subscription.",
+      "icon_url": "",
+      "website_url": "https://azure.microsoft.com/products/ai-services/openai-service",
+      "tags": ["cloud", "enterprise"],
+      "input_schema": {
+        "type": "object",
+        "required": ["endpoint", "api_key", "api_version"],
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "title": "Endpoint",
+            "description": "e.g. https://<resource>.openai.azure.com"
+          },
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "writeOnly": true
+          },
+          "api_version": {
+            "type": "string",
+            "title": "API version",
+            "default": "2024-10-21"
+          }
+        }
+      }
+    },
+    {
+      "name": "geenii-provider-openai-compatible",
+      "label": "OpenAI-compatible",
+      "category": "ai-provider",
+      "provider": "openai-compatible",
+      "description": "Any server with an OpenAI-compatible API: LM Studio, vLLM, llama.cpp, LocalAI, …",
+      "icon_url": "",
+      "website_url": "https://platform.openai.com/docs/api-reference",
+      "tags": ["local", "self-hosted"],
+      "input_schema": {
+        "type": "object",
+        "required": ["name", "base_url"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Display name",
+            "default": "LM Studio"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base URL",
+            "default": "http://localhost:1234/v1"
+          },
+          "api_key": {
+            "type": "string",
+            "title": "API key",
+            "description": "Leave empty if the server doesn't need one.",
+            "writeOnly": true
+          }
+        }
+      }
+    }
+  ]
+}
