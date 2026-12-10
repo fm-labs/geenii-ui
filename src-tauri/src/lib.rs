@@ -17,7 +17,8 @@ use uuid::Uuid;
 use tauri::http::{Response, StatusCode};
 use tauri::image::Image;
 use tauri::path::BaseDirectory;
-use tauri::{App, AppHandle, Listener, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::{DownloadEvent, NewWindowResponse};
+use tauri::{App, AppHandle, Listener, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindowBuilder};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri_plugin_shell::{process::CommandChild, ShellExt};
@@ -274,12 +275,66 @@ fn register_app(app: tauri::AppHandle, app_name: String) -> Result<String, Strin
 }
 
 
+/// Attaches the shared webview handlers (downloads, new-window requests) to a window builder.
+fn with_webview_handlers<'a, R: Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    builder
+        .on_download(|webview, event| {
+            match event {
+                DownloadEvent::Requested { url, destination } => {
+                    // Suggested file name: whatever the webview proposed, else the last URL segment.
+                    let file_name = destination
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .or_else(|| {
+                            url.path_segments()
+                                .and_then(|mut s| s.next_back())
+                                .filter(|s| !s.is_empty())
+                                .map(str::to_owned)
+                        })
+                        .unwrap_or_else(|| "download".to_owned());
+
+                    let mut dialog = rfd::FileDialog::new()
+                        .set_title("Save download")
+                        .set_file_name(&file_name);
+                    if let Ok(dir) = webview.app_handle().path().download_dir() {
+                        dialog = dialog.set_directory(dir);
+                    }
+                    dialog = dialog.set_parent(&webview.window());
+
+                    // The download handler runs on the main thread, so a blocking dialog is fine here.
+                    match dialog.save_file() {
+                        Some(path) => {
+                            println!("download {url} -> {}", path.display());
+                            *destination = path;
+                            true
+                        }
+                        None => {
+                            println!("download cancelled: {url}");
+                            false
+                        }
+                    }
+                }
+                DownloadEvent::Finished { url, path, success } => {
+                    println!("download finished: url={url} path={path:?} success={success}");
+                    true
+                }
+                _ => true,
+            }
+        })
+        .on_new_window(|url, features| {
+            println!("new window requested: url={url} features={features:?}");
+            NewWindowResponse::Deny
+        })
+}
+
 #[tauri::command]
 fn open_site_window(app: tauri::AppHandle, site_id: String) -> Result<(), String> {
     let url = format!("geenii://localhost/{}/index.html", site_id);
     let url = url.parse().map_err(|e| format!("bad url: {e}"))?;
 
-    WebviewWindowBuilder::new(&app, format!("site-{}", site_id), WebviewUrl::CustomProtocol(url))
+    with_webview_handlers(WebviewWindowBuilder::new(&app, format!("site-{}", site_id), WebviewUrl::CustomProtocol(url)))
         .title("Geenii App")
         .build()
         .map_err(|e| e.to_string())?;
@@ -312,11 +367,11 @@ fn open_create_task_window(app: &tauri::AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
 
-    WebviewWindowBuilder::new(
+    with_webview_handlers(WebviewWindowBuilder::new(
         app,
         "create-task",
         WebviewUrl::App("create-task.html".into()),
-    )
+    ))
         .title("Create task")
         .inner_size(520.0, 150.0)
         //.decorations(false)
@@ -342,6 +397,11 @@ pub fn run() {
         // ])
         .manage(Services::default())
         .setup(|app| {
+            // MAIN WINDOW (built here instead of from tauri.conf.json so the webview handlers can be attached)
+            if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
+                with_webview_handlers(WebviewWindowBuilder::from_config(app, config)?).build()?;
+            }
+
             // PATHS
             setup_path_checker(app)?;
             ensure_paths(app)?;
