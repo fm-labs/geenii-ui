@@ -21,6 +21,7 @@ use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{App, AppHandle, Listener, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindowBuilder};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::{process::CommandChild, ShellExt};
 
 use server::{Service, Services};
@@ -277,8 +278,10 @@ fn register_app(app: tauri::AppHandle, app_name: String) -> Result<String, Strin
 
 /// Attaches the shared webview handlers (downloads, new-window requests) to a window builder.
 fn with_webview_handlers<'a, R: Runtime, M: Manager<R>>(
+    app: &AppHandle<R>,
     builder: WebviewWindowBuilder<'a, R, M>,
 ) -> WebviewWindowBuilder<'a, R, M> {
+    let app = app.clone();
     builder
         .on_download(|webview, event| {
             match event {
@@ -323,10 +326,41 @@ fn with_webview_handlers<'a, R: Runtime, M: Manager<R>>(
                 _ => true,
             }
         })
-        .on_new_window(|url, features| {
+        .on_new_window(move |url, features| {
             println!("new window requested: url={url} features={features:?}");
+            // Never open a webview window; hand the URL to the OS default handler instead.
+            if matches!(url.scheme(), "http" | "https" | "mailto") {
+                // Queued, so the webview callback returns before the dialog blocks.
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || open_external_confirmed(&handle, url));
+            } else {
+                println!("not opening url with unsupported scheme: {url}");
+            }
             NewWindowResponse::Deny
         })
+}
+
+/// Asks the user to confirm, then opens the url with the OS default handler (e.g. the browser).
+fn open_external_confirmed<R: Runtime>(app: &AppHandle<R>, url: tauri::Url) {
+    let confirmed = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Info)
+        .set_title("Open link")
+        .set_description(format!("Open this link in your default application?\n\n{url}"))
+        .set_buttons(rfd::MessageButtons::OkCancelCustom("Open".into(), "Cancel".into()))
+        .show();
+    // Depending on the platform, the custom "Open" button comes back as Custom("Open") or Ok.
+    let open = match confirmed {
+        rfd::MessageDialogResult::Ok => true,
+        rfd::MessageDialogResult::Custom(label) => label == "Open",
+        _ => false,
+    };
+    if !open {
+        println!("open link cancelled: {url}");
+        return;
+    }
+    if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
+        eprintln!("failed to open {url}: {e}");
+    }
 }
 
 #[tauri::command]
@@ -334,7 +368,7 @@ fn open_site_window(app: tauri::AppHandle, site_id: String) -> Result<(), String
     let url = format!("geenii://localhost/{}/index.html", site_id);
     let url = url.parse().map_err(|e| format!("bad url: {e}"))?;
 
-    with_webview_handlers(WebviewWindowBuilder::new(&app, format!("site-{}", site_id), WebviewUrl::CustomProtocol(url)))
+    with_webview_handlers(&app, WebviewWindowBuilder::new(&app, format!("site-{}", site_id), WebviewUrl::CustomProtocol(url)))
         .title("Geenii App")
         .build()
         .map_err(|e| e.to_string())?;
@@ -367,7 +401,7 @@ fn open_create_task_window(app: &tauri::AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
 
-    with_webview_handlers(WebviewWindowBuilder::new(
+    with_webview_handlers(app, WebviewWindowBuilder::new(
         app,
         "create-task",
         WebviewUrl::App("create-task.html".into()),
@@ -399,7 +433,7 @@ pub fn run() {
         .setup(|app| {
             // MAIN WINDOW (built here instead of from tauri.conf.json so the webview handlers can be attached)
             if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
-                with_webview_handlers(WebviewWindowBuilder::from_config(app, config)?).build()?;
+                with_webview_handlers(app.handle(), WebviewWindowBuilder::from_config(app, config)?).build()?;
             }
 
             // PATHS
