@@ -10,6 +10,7 @@ import {
   CircleXIcon,
   ClockIcon,
   CodeIcon,
+  ContainerIcon,
   CopyCheckIcon,
   CpuIcon,
   DatabaseIcon,
@@ -25,6 +26,7 @@ import {
   GlobeIcon,
   HandIcon,
   HourglassIcon,
+  InboxIcon,
   LoaderCircleIcon,
   LucideIcon,
   MailIcon,
@@ -76,6 +78,8 @@ const ICONS: Record<string, LucideIcon> = {
   'folder-cog': FolderCogIcon,
   archive: ArchiveIcon,
   hourglass: HourglassIcon,
+  inbox: InboxIcon,
+  container: ContainerIcon,
 }
 
 export const iconFor = (name: string | null | undefined): LucideIcon => (name && ICONS[name]) || BoxIcon
