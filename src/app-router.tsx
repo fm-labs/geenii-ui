@@ -3,6 +3,11 @@ import CompletionChatPage from '@/app/chat/completion-chat-page.tsx'
 import CompletionsPage from '@/app/completion/completions-page.tsx'
 import { NotFoundError } from '@/features/errors/not-found-error.tsx'
 import FlowsPage from '@/app/flows/flows-page.tsx'
+import FlowViewPage from '@/app/flows/flow-view-page.tsx'
+import { FlowEditPage, FlowNewPage } from '@/app/flows/editor/flow-editor-page.tsx'
+import RunPage from '@/app/flows/runs/run-page.tsx'
+import RunsPage from '@/app/flows/runs/runs-page.tsx'
+import ServicesPage from '@/app/flows/services/services-page.tsx'
 import AudioPage from '@/app/aiassist/audio-page.tsx'
 import ToolsPage from '@/app/tools/tools.page.tsx'
 import AgentPage from '@/app/agents/agent-page.tsx'
@@ -100,12 +105,45 @@ const AppRouter = () => {
         element: <LauncherPage />,
       },
       {
+        path: '/launcher/flows',
+        element: <LauncherPage />,
+      },
+      {
         path: '/apps/:appId',
         element: <AppPage />,
       },
       {
         path: '/flows',
         element: <FlowsPage />,
+      },
+      {
+        // before /flows/:name
+        path: '/flows/new',
+        element: <FlowNewPage />,
+      },
+      {
+        path: '/flows/:name',
+        element: <FlowViewPage />,
+      },
+      {
+        path: '/flows/:name/edit',
+        element: <FlowEditPage />,
+      },
+      {
+        path: '/flows/:name/runs',
+        element: <RunsPage />,
+      },
+      {
+        path: '/flows/:name/runs/:runId',
+        element: <RunPage />,
+      },
+      {
+        path: '/flow-runs',
+        element: <RunsPage />,
+      },
+      {
+        path: '/flow-services',
+        element: <ServicesPage />,
       },
       {
         path: '/audio',

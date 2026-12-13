@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useWaitingInteractions, runUrl } from '@/app/flows/interactions/pending-interactions.tsx'
 
 // ── Types (JSDoc for reference) ────────────────────────────────────────────────
 // ContentItem: { type: string, text: string }
@@ -383,12 +384,33 @@ export default function MessageInbox({
     setNewIds(new Set())
   }
 
+  // questions of waiting flow runs: entries that open the run
+  const waiting = useWaitingInteractions(pollInterval)
+  const flowMessages = useMemo(() => waiting.items.map((item) => ({
+    id: `flow:${item.runId}:${item.interaction.id}`,
+    sender_id: item.flow ?? 'flow',
+    room_id: 'flows',
+    href: runUrl(item.flow, item.runId),
+    content: [{ type: 'text', text: item.interaction.prompt || `${item.interaction.kind}: ${item.interaction.id}` }],
+  })), [waiting.items])
+  useEffect(() => {
+    const fresh = flowMessages.filter((m) => !knownIds.current.has(m.id)).map((m) => m.id)
+    fresh.forEach((id) => knownIds.current.add(id))
+    if (fresh.length) setNewIds((prev) => new Set([...prev, ...fresh]))
+  }, [flowMessages])
+  const allMessages = useMemo(() => [...flowMessages, ...messages], [flowMessages, messages])
+
   function handleMessageClick(msg) {
     setNewIds((prev) => {
       const next = new Set(prev)
       next.delete(msg.id)
       return next
     })
+    if (msg.href) {
+      window.location.hash = msg.href
+      setIsOpen(false)
+      return
+    }
     setSelectedMessage(msg)
   }
 
@@ -416,7 +438,7 @@ export default function MessageInbox({
         aria-label="Message inbox"
       >
         <MessagePanel
-          messages={messages}
+          messages={allMessages}
           newIds={newIds}
           onMarkAllRead={markAllRead}
           onMessageClick={handleMessageClick}

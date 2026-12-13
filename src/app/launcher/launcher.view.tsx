@@ -10,13 +10,15 @@ import LauncherAgents from '@/app/launcher/launcher-agents.tsx'
 import LauncherProject, { matchesProjectQuery } from '@/app/launcher/launcher-project.tsx'
 import { projectPath } from '@/app/projects/projects-api.ts'
 import { agentTitle, useStarredAgents, visibleAgents } from '@/app/launcher/launcher-agents-shared.tsx'
+import LauncherFlows from '@/app/launcher/launcher-flows.tsx'
 
-type LauncherTab = 'agents' | 'project' | 'apps'
+type LauncherTab = 'agents' | 'project' | 'apps' | 'flows'
 
 const TABS: { id: LauncherTab, label: string }[] = [
   { id: 'agents', label: 'Agents' },
   { id: 'apps', label: 'Apps' },
   { id: 'project', label: 'Project' },
+  { id: 'flows', label: 'Flows' },
 ]
 
 /** Each tab has its own route, so tab switches land in the browser history */
@@ -24,6 +26,7 @@ const TAB_PATHS: Record<LauncherTab, string> = {
   agents: '/agents',
   project: '/project',
   apps: '/apps',
+  flows: '/launcher/flows',
 }
 
 const tabOfPath = (path: string | undefined): LauncherTab =>
@@ -33,6 +36,7 @@ const SEARCH_PLACEHOLDER: Record<LauncherTab, string> = {
   agents: 'Search agents',
   project: 'Search projects',
   apps: 'Search apps',
+  flows: 'Search flows',
 }
 
 const LauncherView = () => {
@@ -89,6 +93,7 @@ const LauncherView = () => {
     agents: agents.length,
     project: projects?.length ?? 0,
     apps: apps?.length ?? 0,
+    flows: 0,
   }
 
   const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -96,6 +101,9 @@ const LauncherView = () => {
       if (tab==='apps') {
         const first = apps?.find((a) => matchesAppQuery(a, query))
         if (first) window.location.hash = appPageUrl(first)
+      } else if (tab==='flows') {
+        // the flows tab loads its own list: open the full list with the query
+        navigate('/flows')
       } else if (tab==='project') {
         const first = projects?.find((p) => matchesProjectQuery(p, query))
         if (first) navigate(projectPath(first))
@@ -135,7 +143,7 @@ const LauncherView = () => {
               )}
             >
               {label}
-              {(id==='apps' ? apps!==null:id==='project' ? projects!==null:!loading) && (
+              {id!=='flows' && (id==='apps' ? apps!==null:id==='project' ? projects!==null:!loading) && (
                 <span
                   className={cn('text-xs tabular-nums', active ? 'text-muted-foreground':'text-muted-foreground/70')}>
                   {tabCounts[id]}
@@ -163,6 +171,8 @@ const LauncherView = () => {
       {tab==='project' && (
         <LauncherProject projects={projects} agents={agents} error={projectsError} query={query} />
       )}
+
+      {tab==='flows' && <LauncherFlows query={query} />}
 
       {tab==='apps' && (
         <LauncherApps

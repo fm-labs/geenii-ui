@@ -8,6 +8,9 @@ import { ModelsSettingsView } from '@/app/console/components/models-settings-vie
 import Header from '@/components/header.tsx'
 import { ProjectsSettingsView } from '@/app/console/components/projects-settings-view.tsx'
 import AppsSettings from '@/app/console/components/apps-settings.tsx'
+import { FlowsList } from '@/app/flows/flows-page.tsx'
+import RunsList from '@/app/flows/runs/runs-list.tsx'
+import { ServicesView } from '@/app/flows/services/services-page.tsx'
 
 const ConfigurePage = () => {
   const { params } = useRoute()
@@ -27,6 +30,12 @@ const ConfigurePage = () => {
         return <ProjectsSettingsView />
       case 'apps':
         return <AppsSettings />
+      case 'flows':
+        return <FlowsList />
+      case 'flow-runs':
+        return <RunsList showWaiting />
+      case 'flow-services':
+        return <ServicesView />
       default:
         return <div>Section {section} not found</div>
     }

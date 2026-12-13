@@ -36,6 +36,18 @@ export const consoleNavData = {
           title: 'Apps',
           url: '#/console/configure/apps',
         },
+        {
+          title: 'Flows',
+          url: '#/console/configure/flows',
+        },
+        {
+          title: 'Flow Runs',
+          url: '#/console/configure/flow-runs',
+        },
+        {
+          title: 'Flow Services',
+          url: '#/console/configure/flow-services',
+        },
         // {
         //   title: 'Environments',
         //   url: '#/console/configure/environments',

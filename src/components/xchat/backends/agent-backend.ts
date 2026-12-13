@@ -1,5 +1,6 @@
 import { joinUrl } from '@/lib/utils.ts'
 import { ApiError, readProblem } from '@/api/api-error.ts'
+import { readNdjson } from '@/lib/ndjson.ts'
 import type {
   ChatBackend,
   ChatCommand,
@@ -28,30 +29,6 @@ export class ChatApiError extends ApiError {
 
 const toError = async (res: Response): Promise<ChatApiError> =>
   new ChatApiError(res.status, await readProblem(res))
-
-/** Parse an NDJSON response body into objects, one per line. */
-async function* readNdjson(body: ReadableStream<Uint8Array>): AsyncGenerator<any> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let newline: number
-      while ((newline = buffer.indexOf('\n')) >= 0) {
-        const line = buffer.slice(0, newline).trim()
-        buffer = buffer.slice(newline + 1)
-        if (line) yield JSON.parse(line)
-      }
-    }
-    buffer += decoder.decode()
-    if (buffer.trim()) yield JSON.parse(buffer)
-  } finally {
-    reader.releaseLock()
-  }
-}
 
 const toChatEvent = (event: any): ChatEvent | null => {
   switch (event?.type) {

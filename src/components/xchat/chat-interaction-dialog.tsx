@@ -1,5 +1,5 @@
 import React from 'react'
-import { HandIcon, WrenchIcon } from 'lucide-react'
+import { HandIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import {
   Dialog,
@@ -12,7 +12,11 @@ import {
 import { useChat, useChatActions, useChatInteractionUi } from '@/components/xchat/chat-context.tsx'
 import { PendingInteraction, ToolCallContent } from '@/components/xchat/chat.types.ts'
 import { buildToolCallIndex } from '@/components/xchat/chat-tool-calls.ts'
-import { JsonBlock } from '@/components/xchat/parts/media-parts.tsx'
+import ToolApprovalView, {
+  ToolApprovalDescription,
+  ToolApprovalIcon,
+  toolApprovalTitle,
+} from '@/components/interaction/tool-approval-view.tsx'
 import { approvalToolName, isToolApproval } from '@/components/xchat/parts/tool-parts.tsx'
 
 type Question = {
@@ -43,11 +47,9 @@ const toQuestion = (p: PendingInteraction, toolCalls: Map<string, ToolCallConten
     const name = toolCall?.name ?? approvalToolName(p)
     return {
       id: p.interaction_id,
-      icon: <WrenchIcon className={'size-5 text-amber-600'} />,
-      title: 'Allow tool call?',
-      description: name
-        ? <>The agent wants to call the tool <span className={'font-mono text-foreground'}>{name}</span>.</>
-        : 'The agent wants to call a tool.',
+      icon: <ToolApprovalIcon />,
+      title: toolApprovalTitle,
+      description: <ToolApprovalDescription name={name} />,
       text: p.text,
       toolCall,
       choices: p.choices.map((c) => [c, c]),
@@ -108,13 +110,7 @@ const ChatInteractionDialog = () => {
             <DialogDescription>{q.description}</DialogDescription>
           </DialogHeader>
           {q.toolCall
-            ? <div className={'min-w-0 space-y-1'}>
-              <div className={'text-xs font-medium text-muted-foreground'}>Arguments</div>
-              <JsonBlock data={q.toolCall.arguments ?? {}} />
-              {q.toolCall.call_id && <div className={'text-xs text-muted-foreground'}>
-                Call ID <span className={'font-mono'}>{q.toolCall.call_id}</span>
-              </div>}
-            </div>
+            ? <ToolApprovalView args={q.toolCall.arguments} callId={q.toolCall.call_id} />
             : q.text && <div className={'max-h-64 overflow-auto rounded-md border bg-muted/30 p-3 text-sm whitespace-pre-wrap break-words'}>
               {q.text}
             </div>}
