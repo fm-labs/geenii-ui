@@ -8,9 +8,11 @@ import { ModelsSettingsView } from '@/app/console/components/models-settings-vie
 import Header from '@/components/header.tsx'
 import { ProjectsSettingsView } from '@/app/console/components/projects-settings-view.tsx'
 import AppsSettings from '@/app/console/components/apps-settings.tsx'
-import { FlowsList } from '@/app/flows/flows-page.tsx'
-import RunsList from '@/app/flows/runs/runs-list.tsx'
-import { ServicesView } from '@/app/flows/services/services-page.tsx'
+import { lazyComponent } from '@/lib/lazy-element.tsx'
+
+const FlowsList = lazyComponent(() => import('@/app/flows/flows-page.tsx').then((m) => m.FlowsList))
+const RunsList = lazyComponent(() => import('@/app/flows/runs/runs-list.tsx').then((m) => m.default))
+const ServicesView = lazyComponent(() => import('@/app/flows/services/services-page.tsx').then((m) => m.ServicesView))
 
 const ConfigurePage = () => {
   const { params } = useRoute()

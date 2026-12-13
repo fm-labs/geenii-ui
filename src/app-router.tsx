@@ -2,12 +2,6 @@ import React from 'react'
 import CompletionChatPage from '@/app/chat/completion-chat-page.tsx'
 import CompletionsPage from '@/app/completion/completions-page.tsx'
 import { NotFoundError } from '@/features/errors/not-found-error.tsx'
-import FlowsPage from '@/app/flows/flows-page.tsx'
-import FlowViewPage from '@/app/flows/flow-view-page.tsx'
-import { FlowEditPage, FlowNewPage } from '@/app/flows/editor/flow-editor-page.tsx'
-import RunPage from '@/app/flows/runs/run-page.tsx'
-import RunsPage from '@/app/flows/runs/runs-page.tsx'
-import ServicesPage from '@/app/flows/services/services-page.tsx'
 import AudioPage from '@/app/aiassist/audio-page.tsx'
 import ToolsPage from '@/app/tools/tools.page.tsx'
 import AgentPage from '@/app/agents/agent-page.tsx'
@@ -21,6 +15,16 @@ import AppPage from '@/app/apps/app-page.tsx'
 import ProjectPage from '@/app/projects/project-page.tsx'
 import SetupPage from '@/app/setup/setup-page.tsx'
 import { mayNavigate } from '@/features/routing/navigation-guard.ts'
+import { lazyComponent } from '@/lib/lazy-element.tsx'
+
+// the flow pages (React Flow, dagre, yaml) are loaded when first opened
+const FlowsPage = lazyComponent(() => import('@/app/flows/flows-page.tsx').then((m) => m.default))
+const FlowViewPage = lazyComponent(() => import('@/app/flows/flow-view-page.tsx').then((m) => m.default))
+const FlowEditPage = lazyComponent(() => import('@/app/flows/editor/flow-editor-page.tsx').then((m) => m.FlowEditPage))
+const FlowNewPage = lazyComponent(() => import('@/app/flows/editor/flow-editor-page.tsx').then((m) => m.FlowNewPage))
+const RunPage = lazyComponent(() => import('@/app/flows/runs/run-page.tsx').then((m) => m.default))
+const RunsPage = lazyComponent(() => import('@/app/flows/runs/runs-page.tsx').then((m) => m.default))
+const ServicesPage = lazyComponent(() => import('@/app/flows/services/services-page.tsx').then((m) => m.default))
 import { Route, RouteContext, RouteMatch } from '@/features/routing/route-context.ts'
 
 

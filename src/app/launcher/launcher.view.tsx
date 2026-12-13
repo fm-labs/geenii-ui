@@ -10,7 +10,9 @@ import LauncherAgents from '@/app/launcher/launcher-agents.tsx'
 import LauncherProject, { matchesProjectQuery } from '@/app/launcher/launcher-project.tsx'
 import { projectPath } from '@/app/projects/projects-api.ts'
 import { agentTitle, useStarredAgents, visibleAgents } from '@/app/launcher/launcher-agents-shared.tsx'
-import LauncherFlows from '@/app/launcher/launcher-flows.tsx'
+import { lazyComponent } from '@/lib/lazy-element.tsx'
+
+const LauncherFlows = lazyComponent(() => import('@/app/launcher/launcher-flows.tsx').then((m) => m.default))
 
 type LauncherTab = 'agents' | 'project' | 'apps' | 'flows'
 

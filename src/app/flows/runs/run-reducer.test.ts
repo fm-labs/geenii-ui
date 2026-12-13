@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { FlowEvent, FlowSnapshot } from '../api/flow-types.ts'
-import { applyEvent, applyEvents, emptyRunState, pendingInteractions, stateFromSnapshot } from './run-reducer.ts'
+import { appendTail, applyEvent, applyEvents, emptyRunState, pendingInteractions, stateFromSnapshot } from './run-reducer.ts'
 import recorded from './__fixtures__/run-events.json'
+import { commandOf } from '../model/command.ts'
 
 // A run recorded from the backend (FlowRunner): echo `a`, an approval `ask` (the run waits, is answered
 // and resumes), a foreach `loop` over two items, `skip` (when: false), and `bad`, which fails twice (retry: 2).
@@ -25,6 +26,7 @@ describe('run reducer', () => {
     expect(state.steps.bad.status).toBe('failed')
     expect(state.steps.bad.attempts.map((a) => a.attempt)).toEqual([1, 2])
     expect(state.steps.bad.error).toContain('exited with code 1')
+    expect(state.steps.bad.config).toEqual({ command: ['false'], check: true })
     expect(state.answers).toEqual({ 'ask:answer': true })
     expect(pendingInteractions(state)).toEqual([])
     expect(state.finishedAt).not.toBeNull()
@@ -107,5 +109,23 @@ describe('run reducer', () => {
     expect(state.breakpoints).toEqual(['b'])
     expect(state.warnings).toEqual([{ seq: 3, message: 'GH_TOKEN is not set', stepId: 'a' }])
     expect(state.steps.a.subflowRunId).toBe('q.a')
+  })
+
+  it('shows the command of a step config', () => {
+    expect(commandOf({ command: ['git', 'commit', '-m', "it's done"] })).toBe(`git commit -m 'it'\\''s done'`)
+    expect(commandOf({ command: 'make build', shell: true })).toBe('make build')
+    expect(commandOf({ script: 'build.py', args: ['--fast'] })).toBe('build.py --fast')
+    expect(commandOf({ url: 'https://example.org' })).toBeNull()
+    expect(commandOf(null)).toBeNull()
+  })
+
+  it('keeps the last output lines of a step', () => {
+    const state = applyEvents(emptyRunState('rec1'), upTo('step.log'))
+    const out = (seq: number, type: string, data: string): FlowEvent => (
+      { seq, ts: '2026-12-13T05:11:07Z', run_id: 'rec1', type, step_id: 'a', attempt: 1, data } as FlowEvent)
+    const next = applyEvents(state, [out(100, 'step.stdout', 'one\n'), out(101, 'step.stderr', 'two'), out(102, 'step.stdout', 'three')])
+    expect(next.steps.a.tail).toEqual([{ stream: 'stderr', text: 'two' }, { stream: 'stdout', text: 'three' }])
+    expect(appendTail([], 'stdout', '10%\r50%\r100%\n\n')).toEqual([{ stream: 'stdout', text: '100%' }])
+    expect(appendTail([], 'stdout', '  \n')).toEqual([])
   })
 })

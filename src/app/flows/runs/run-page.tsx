@@ -1,5 +1,5 @@
 import React from 'react'
-import { BanIcon, HandIcon, PlayIcon, RotateCcwIcon, Trash2Icon, WifiOffIcon } from 'lucide-react'
+import { BanIcon, ChevronDownIcon, ChevronUpIcon, HandIcon, PlayIcon, RotateCcwIcon, Trash2Icon, WifiOffIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import JsonView from '@/components/json-view.tsx'
 import { useNavigate, useRoute } from '@/features/routing/route-context.ts'
@@ -10,11 +10,13 @@ import FlowShell, { ErrorNote } from '../flow-shell.tsx'
 import FlowGraphView from '../graph/flow-graph-view.tsx'
 import { formatDuration, formatTime, StatusBadge } from '../graph/icons.tsx'
 import type { StepRunInfo } from '../graph/step-node.tsx'
+import { commandOf } from '../model/command.ts'
 import InteractionCard from '../interactions/interaction-card.tsx'
 import { runUrl } from '../interactions/pending-interactions.tsx'
 import type { EventStream } from '../api/flow-api.ts'
 import { isFinished, pendingInteractions, runDuration } from './run-reducer.ts'
 import { handOffStream, useFlowRun } from './use-flow-run.ts'
+import { HeightHandle, type HeightLimits, usePanelHeight } from '../resize-handle.tsx'
 import RunEventLog from './run-event-log.tsx'
 import RunTimeline from './run-timeline.tsx'
 import StepRunPanel from './step-run-panel.tsx'
@@ -22,6 +24,10 @@ import RunStartDialog from './run-start-dialog.tsx'
 import type { LayoutDirection } from '../model/flow-layout.ts'
 
 type Tab = 'events' | 'timeline' | 'output' | 'input'
+
+const FOOTER_MINIMIZED_KEY = 'geenii.flows.runFooterMinimized'
+const FOOTER_HEIGHT_KEY = 'geenii.flows.runFooterHeight'
+const FOOTER_LIMITS: HeightLimits = { min: 120, default: 280, keepAbove: 120 }
 
 const useTicker = (active: boolean) => {
   const [now, setNow] = React.useState(Date.now())
@@ -47,6 +53,14 @@ const RunPage = () => {
   const flowName = state.flow ?? snapshot?.flow_name ?? (routeFlow !== '_' ? routeFlow : null)
   const [selected, setSelected] = React.useState<string | null>(null)
   const [tab, setTab] = React.useState<Tab>('events')
+  // the bottom panel can be reduced to its tab bar; remembered across runs
+  const [minimized, setMinimizedState] = React.useState(() => localStorage.getItem(FOOTER_MINIMIZED_KEY) === '1')
+  const setMinimized = (value: boolean) => {
+    setMinimizedState(value)
+    localStorage.setItem(FOOTER_MINIMIZED_KEY, value ? '1' : '0')
+  }
+  const [footerHeight, setFooterHeight] = usePanelHeight(FOOTER_HEIGHT_KEY, FOOTER_LIMITS)
+  const footerRef = React.useRef<HTMLDivElement>(null)
   const [direction, setDirection] = React.useState<LayoutDirection>('LR')
   const [actionError, setActionError] = React.useState<unknown>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
@@ -82,7 +96,10 @@ const RunPage = () => {
   const runSteps = React.useMemo(() => {
     const result: Record<string, StepRunInfo> = {}
     for (const [id, s] of Object.entries(state.steps)) {
-      result[id] = { status: s.status, duration: s.duration, attempt: s.attempt, progress: s.progress }
+      result[id] = {
+        status: s.status, duration: s.duration, attempt: s.attempt, progress: s.progress,
+        startedAt: s.startedAt, command: commandOf(s.config), tail: s.tail,
+      }
     }
     return result
   }, [state.steps])
@@ -162,8 +179,8 @@ const RunPage = () => {
   )
 
   const tabButton = (id: Tab, label: string) => (
-    <button key={id} onClick={() => setTab(id)}
-            className={`border-b-2 px-3 py-1.5 text-xs font-medium ${tab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+    <button key={id} onClick={() => { setTab(id); setMinimized(false) }}
+            className={`border-b-2 px-3 py-1.5 text-xs font-medium ${tab === id && !minimized ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
       {label}
     </button>
   )
@@ -219,8 +236,11 @@ const RunPage = () => {
                              runSteps={runSteps} stepExtras={stepExtras} />
             : <div className={'p-4 text-sm text-muted-foreground'}>{run.connection === 'error' ? '' : 'Loading…'}</div>}
         </div>
-        <div className={'flex h-[34%] min-h-40 shrink-0 flex-col border-t'}>
-          <div className={'flex shrink-0 items-center border-b'}>
+        {minimized
+          ? <div className={'h-px shrink-0 bg-border'} />
+          : <HeightHandle panelRef={footerRef} height={footerHeight} limits={FOOTER_LIMITS} onHeight={setFooterHeight} label={'Resize the run panel'} />}
+        <div ref={footerRef} className={'flex shrink-0 flex-col'} style={minimized ? undefined : { height: footerHeight }}>
+          <div className={`flex shrink-0 items-center ${minimized ? '' : 'border-b'}`}>
             {tabButton('events', `Events (${state.events.length})`)}
             {tabButton('timeline', 'Timeline')}
             {tabButton('output', 'Output')}
@@ -230,8 +250,12 @@ const RunPage = () => {
                 {state.warnings.length} warning(s)
               </span>
             )}
+            <button className={`${state.warnings.length > 0 ? '' : 'ml-auto'} mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground`}
+                    title={minimized ? 'Show the panel' : 'Minimize the panel'} onClick={() => setMinimized(!minimized)}>
+              {minimized ? <ChevronUpIcon className={'size-4'} /> : <ChevronDownIcon className={'size-4'} />}
+            </button>
           </div>
-          <div className={'min-h-0 flex-1 overflow-auto'}>
+          {!minimized && <div className={'min-h-0 flex-1 overflow-auto'}>
             {tab === 'events' && <RunEventLog events={state.events} stepIds={stepIds} />}
             {tab === 'timeline' && <RunTimeline state={state} onSelectStep={setSelected} />}
             {tab === 'output' && (
@@ -250,7 +274,7 @@ const RunPage = () => {
                 {state.breakpoints.length > 0 && <div>Breakpoints: <span className={'font-mono'}>{state.breakpoints.join(', ')}</span></div>}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
       {selected && (

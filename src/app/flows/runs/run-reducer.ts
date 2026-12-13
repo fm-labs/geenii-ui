@@ -29,6 +29,26 @@ export type StepRunState = {
   attempts: AttemptSpan[]
   /** sub-flow run started by the step */
   subflowRunId: string | null
+  /** the resolved config of the last attempt (from step.started) */
+  config: Record<string, any> | null
+  /** the last lines of output of the current attempt (stdout and stderr) */
+  tail: OutputLine[]
+}
+
+export type OutputLine = { stream: 'stdout' | 'stderr', text: string }
+
+/** Output lines kept per step (for the live output in the graph) */
+export const TAIL_LINES = 2
+
+/**
+ * Add output to a step's tail. One event is usually one line; a progress line rewritten with "\r"
+ * shows its last state, empty lines are skipped.
+ */
+export const appendTail = (tail: OutputLine[], stream: OutputLine['stream'], data: unknown): OutputLine[] => {
+  if (typeof data !== 'string') return tail
+  const lines = data.split('\n').map((l) => l.split('\r').filter((seg) => seg.trim()).pop()?.trimEnd() ?? '').filter(Boolean)
+  if (!lines.length) return tail
+  return [...tail, ...lines.map((text) => ({ stream, text }))].slice(-TAIL_LINES)
 }
 
 export type RunWarning = { seq: number, message: string, stepId: string | null }
@@ -94,6 +114,8 @@ const emptyStep = (): StepRunState => ({
   retry: null,
   attempts: [],
   subflowRunId: null,
+  config: null,
+  tail: [],
 })
 
 /**
@@ -206,6 +228,8 @@ export const applyEvent = (prev: RunState, event: FlowEvent): RunState => {
         traceback: null,
         progress: null,
         retry: null,
+        config: event.data?.config ?? s.config,
+        tail: [],
         attempts: [...s.attempts, { attempt: event.attempt ?? s.attempts.length + 1, startedAt: event.ts }],
       }))
     case 'step.finished':
@@ -240,6 +264,11 @@ export const applyEvent = (prev: RunState, event: FlowEvent): RunState => {
       return updateStep(state, stepId, (s) => ({ ...s, progress: { index: data.index, count: data.count } }))
     case 'step.subflow':
       return data.run_id ? updateStep(state, stepId, (s) => ({ ...s, subflowRunId: data.run_id })) : state
+    case 'step.stdout':
+    case 'step.stderr': {
+      const stream = event.type === 'step.stdout' ? 'stdout' : 'stderr'
+      return stepId ? updateStep(state, stepId, (s) => ({ ...s, tail: appendTail(s.tail, stream, event.data) })) : state
+    }
   }
   return state
 }

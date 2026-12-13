@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { useWaitingInteractions, runUrl } from '@/app/flows/interactions/pending-interactions.tsx'
+import { useWaitingInteractions, runUrl } from '@/app/flows/interactions/waiting.ts'
 
 // ── Types (JSDoc for reference) ────────────────────────────────────────────────
 // ContentItem: { type: string, text: string }
