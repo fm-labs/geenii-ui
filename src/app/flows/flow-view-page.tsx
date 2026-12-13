@@ -1,5 +1,5 @@
 import React from 'react'
-import { CodeIcon, ListIcon, NetworkIcon, PencilIcon, PlayIcon, XIcon } from 'lucide-react'
+import { CodeIcon, ColumnsIcon, ListIcon, NetworkIcon, PencilIcon, PlayIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import { Badge } from '@/components/ui/badge.tsx'
 import JsonView from '@/components/json-view.tsx'
@@ -11,11 +11,12 @@ import { iconFor } from './graph/icons.tsx'
 import { dependsOn } from './model/flow-graph.ts'
 import type { LayoutDirection } from './model/flow-layout.ts'
 import DiagnosticsList, { diagnosticsOfStep } from './editor/diagnostics.tsx'
-import YamlSource from './editor/yaml-source.tsx'
+import YamlSource, { SourceSplitPanel } from './editor/yaml-source.tsx'
 import { useRunDialog } from './flows-page.tsx'
 import RunsList from './runs/runs-list.tsx'
+import { SidePanel } from './resize-handle.tsx'
 
-type Tab = 'graph' | 'source' | 'runs'
+type Tab = 'graph' | 'split' | 'source' | 'runs'
 
 /** /flows/:name: the flow as a graph (read-only), its source and its runs */
 const FlowViewPage = () => {
@@ -52,6 +53,7 @@ const FlowViewPage = () => {
       </span>}
       actions={<>
         {tabButton('graph', NetworkIcon, 'Graph')}
+        {tabButton('split', ColumnsIcon, 'Graph and source')}
         {tabButton('source', CodeIcon, 'Source')}
         {tabButton('runs', ListIcon, 'Runs')}
         <Button size={'sm'} variant={'outline'} asChild><a href={`#/flows/${encodeURIComponent(name)}/edit`}><PencilIcon />Edit</a></Button>
@@ -61,12 +63,17 @@ const FlowViewPage = () => {
       <div className={'flex min-h-0 min-w-0 flex-1 flex-col'}>
         {(flow.error || runDialog.error) && <div className={'p-2'}><ErrorNote error={flow.error ?? runDialog.error} /></div>}
         {!file && !flow.error && <div className={'p-4 text-sm text-muted-foreground'}>Loading…</div>}
-        {file && tab === 'graph' && (
+        {file && (tab === 'graph' || tab === 'split') && (
           <>
-            <div className={'min-h-0 flex-1'}>
-              <FlowGraphView definition={definition} processors={procIndex} mode={'view'} direction={direction}
-                             onDirectionChange={setDirection} selectedStepId={selected} onSelectStep={setSelected}
-                             diagnostics={file.diagnostics} />
+            <div className={'flex min-h-0 flex-1'}>
+              <div className={'min-w-0 flex-1'}>
+                <FlowGraphView definition={definition} processors={procIndex} mode={'view'} direction={direction}
+                               onDirectionChange={setDirection} selectedStepId={selected} onSelectStep={setSelected}
+                               diagnostics={file.diagnostics} />
+              </div>
+              {tab === 'split' && (
+                <SourceSplitPanel text={file.text} format={file.format} parseError={null} onChange={() => undefined} readOnly />
+              )}
             </div>
             {file.diagnostics.length > 0 && (
               <div className={'h-32 shrink-0 border-t'}>
@@ -79,8 +86,8 @@ const FlowViewPage = () => {
         {file && tab === 'source' && <YamlSource text={file.text} format={file.format} parseError={null} onChange={() => undefined} readOnly />}
         {file && tab === 'runs' && <div className={'overflow-y-auto p-4'}><RunsList flow={name} /></div>}
       </div>
-      {tab === 'graph' && step && (
-        <div className={'flex w-96 shrink-0 flex-col border-l'}>
+      {(tab === 'graph' || tab === 'split') && step && (
+        <SidePanel className={'flex flex-col'} label={'Resize the step panel'}>
           <div className={'flex items-center gap-2 border-b px-3 py-2'}>
             <span className={'flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary'}><StepIcon className={'size-4'} /></span>
             <div className={'min-w-0 flex-1'}>
@@ -106,7 +113,7 @@ const FlowViewPage = () => {
             <div className={'font-medium'}>Config</div>
             <JsonView src={step.config ?? {}} className={'max-w-full'} />
           </div>
-        </div>
+        </SidePanel>
       )}
       {runDialog.dialog}
     </FlowShell>

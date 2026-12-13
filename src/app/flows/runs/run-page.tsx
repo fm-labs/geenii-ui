@@ -16,7 +16,7 @@ import { runUrl } from '../interactions/pending-interactions.tsx'
 import type { EventStream } from '../api/flow-api.ts'
 import { isFinished, pendingInteractions, runDuration } from './run-reducer.ts'
 import { handOffStream, useFlowRun } from './use-flow-run.ts'
-import { HeightHandle, type HeightLimits, usePanelHeight } from '../resize-handle.tsx'
+import { PanelResizeHandle, type PanelLimits, SidePanel, usePanelSize } from '../resize-handle.tsx'
 import RunEventLog from './run-event-log.tsx'
 import RunTimeline from './run-timeline.tsx'
 import StepRunPanel from './step-run-panel.tsx'
@@ -27,7 +27,7 @@ type Tab = 'events' | 'timeline' | 'output' | 'input'
 
 const FOOTER_MINIMIZED_KEY = 'geenii.flows.runFooterMinimized'
 const FOOTER_HEIGHT_KEY = 'geenii.flows.runFooterHeight'
-const FOOTER_LIMITS: HeightLimits = { min: 120, default: 280, keepAbove: 120 }
+const FOOTER_LIMITS: PanelLimits = { min: 120, default: 280, keepFree: 120 }
 
 const useTicker = (active: boolean) => {
   const [now, setNow] = React.useState(Date.now())
@@ -59,7 +59,7 @@ const RunPage = () => {
     setMinimizedState(value)
     localStorage.setItem(FOOTER_MINIMIZED_KEY, value ? '1' : '0')
   }
-  const [footerHeight, setFooterHeight] = usePanelHeight(FOOTER_HEIGHT_KEY, FOOTER_LIMITS)
+  const [footerHeight, setFooterHeight] = usePanelSize(FOOTER_HEIGHT_KEY, FOOTER_LIMITS)
   const footerRef = React.useRef<HTMLDivElement>(null)
   const [direction, setDirection] = React.useState<LayoutDirection>('LR')
   const [actionError, setActionError] = React.useState<unknown>(null)
@@ -238,7 +238,7 @@ const RunPage = () => {
         </div>
         {minimized
           ? <div className={'h-px shrink-0 bg-border'} />
-          : <HeightHandle panelRef={footerRef} height={footerHeight} limits={FOOTER_LIMITS} onHeight={setFooterHeight} label={'Resize the run panel'} />}
+          : <PanelResizeHandle panelRef={footerRef} size={footerHeight} limits={FOOTER_LIMITS} onSize={setFooterHeight} label={'Resize the run panel'} />}
         <div ref={footerRef} className={'flex shrink-0 flex-col'} style={minimized ? undefined : { height: footerHeight }}>
           <div className={`flex shrink-0 items-center ${minimized ? '' : 'border-b'}`}>
             {tabButton('events', `Events (${state.events.length})`)}
@@ -278,7 +278,7 @@ const RunPage = () => {
         </div>
       </div>
       {selected && (
-        <div className={'w-96 shrink-0 border-l'}>
+        <SidePanel label={'Resize the step panel'}>
           <StepRunPanel runId={runId} stepId={selected} step={state.steps[selected]} liveEvents={stepEvents}
                         onClose={() => setSelected(null)}>
             {selectedPending.map((i) => (
@@ -287,7 +287,7 @@ const RunPage = () => {
               </div>
             ))}
           </StepRunPanel>
-        </div>
+        </SidePanel>
       )}
       {flowName && snapshot && (
         <RunStartDialog open={rerunOpen} onOpenChange={setRerunOpen} flowName={flowName} definition={snapshot.flow}

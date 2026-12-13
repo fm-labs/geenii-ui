@@ -28,11 +28,17 @@ import { useFlowEditor } from './use-flow-editor.ts'
 import ProcessorPalette from './processor-palette.tsx'
 import StepInspector from './step-inspector.tsx'
 import FlowSettings from './flow-settings.tsx'
-import YamlSource from './yaml-source.tsx'
+import YamlSource, { SourceSplitPanel } from './yaml-source.tsx'
 import DiagnosticsList, { diagnosticsOfStep } from './diagnostics.tsx'
 import NewFlowForm from './new-flow-form.tsx'
+import { PanelResizeHandle, type PanelLimits, SidePanel, usePanelSize } from '../resize-handle.tsx'
 
 type View = 'graph' | 'split' | 'source'
+
+const PROBLEMS_HEIGHT_KEY = 'geenii.flows.problemsHeight'
+const PROBLEMS_LIMITS: PanelLimits = { min: 72, default: 144, keepFree: 160 }
+const PALETTE_WIDTH_KEY = 'geenii.flows.paletteWidth'
+const PALETTE_LIMITS: PanelLimits = { min: 180, default: 240, keepFree: 480 }
 
 const download = (name: string, text: string, format: FlowFormat) => {
   const blob = new Blob([text], { type: format === 'json' ? 'application/json' : 'text/plain' })
@@ -65,6 +71,10 @@ const FlowEditor = ({ name, initialFile, initialText, initialFormat }: {
   const [notice, setNotice] = React.useState<string | null>(null)
   const [runOpen, setRunOpen] = React.useState(false)
   const [showProblems, setShowProblems] = React.useState(true)
+  const [problemsHeight, setProblemsHeight] = usePanelSize(PROBLEMS_HEIGHT_KEY, PROBLEMS_LIMITS)
+  const problemsRef = React.useRef<HTMLDivElement>(null)
+  const [paletteWidth, setPaletteWidth] = usePanelSize(PALETTE_WIDTH_KEY, PALETTE_LIMITS)
+  const paletteRef = React.useRef<HTMLDivElement>(null)
   const definition = editor.definition
   const graph = React.useMemo(() => buildFlowGraph(definition), [definition])
   const step = selected ? (definition?.steps ?? []).find((s) => s.id === selected) ?? null : null
@@ -236,9 +246,13 @@ const FlowEditor = ({ name, initialFile, initialText, initialFormat }: {
         )}
         <div className={'flex min-h-0 flex-1'}>
           {showGraph && editor.structural && (
-            <div className={'w-60 shrink-0 border-r'}>
-              <ProcessorPalette processors={processors.data ?? []} onAdd={(p) => add(p)} />
-            </div>
+            <>
+              <div ref={paletteRef} className={'shrink-0'} style={{ width: paletteWidth }}>
+                <ProcessorPalette processors={processors.data ?? []} onAdd={(p) => add(p)} />
+              </div>
+              <PanelResizeHandle panelRef={paletteRef} side={'left'} size={paletteWidth} limits={PALETTE_LIMITS}
+                                 onSize={setPaletteWidth} label={'Resize the processor list'} />
+            </>
           )}
           {showGraph && (
             <div className={'relative min-w-0 flex-1'}>
@@ -260,18 +274,28 @@ const FlowEditor = ({ name, initialFile, initialText, initialFormat }: {
                              onAutoLayout={() => apply((doc) => clearLayout(doc))} />
             </div>
           )}
-          {showSource && (
-            <div className={`min-w-0 ${showGraph ? 'w-[40%] border-l' : 'flex-1'}`}>
+          {showSource && showGraph && (
+            // split view: the source next to the graph, resizable
+            <>
+              <SourceSplitPanel text={editor.text} format={editor.format} parseError={editor.parseError} onChange={editor.setText} />
+            </>
+          )}
+          {showSource && !showGraph && (
+            <div className={'min-w-0 flex-1'}>
               <YamlSource text={editor.text} format={editor.format} parseError={editor.parseError} onChange={editor.setText} />
             </div>
           )}
-          {rightPanel && <div className={'w-96 shrink-0 border-l'}>{rightPanel}</div>}
+          {rightPanel && <SidePanel label={'Resize the inspector'}>{rightPanel}</SidePanel>}
         </div>
         {showProblems && (editor.diagnostics.length > 0 || editor.parseError) && (
-          <div className={'h-36 shrink-0 border-t'}>
-            <DiagnosticsList diagnostics={editor.diagnostics} definition={definition} parseError={editor.parseError}
-                             validating={editor.validating} onOpen={openDiagnostic} />
-          </div>
+          <>
+            <PanelResizeHandle panelRef={problemsRef} size={problemsHeight} limits={PROBLEMS_LIMITS} onSize={setProblemsHeight}
+                          label={'Resize the problems panel'} />
+            <div ref={problemsRef} className={'shrink-0'} style={{ height: problemsHeight }}>
+              <DiagnosticsList diagnostics={editor.diagnostics} definition={definition} parseError={editor.parseError}
+                               validating={editor.validating} onOpen={openDiagnostic} />
+            </div>
+          </>
         )}
       </div>
       <RunStartDialog open={runOpen} onOpenChange={setRunOpen} flowName={name} definition={definition} onStart={startRun} />

@@ -1,5 +1,6 @@
 import React from 'react'
 import TextEditor from '@/app/projects/text-editor.tsx'
+import { PanelResizeHandle, type PanelLimits, usePanelSize } from '../resize-handle.tsx'
 import type { FlowFormat } from '../api/flow-types.ts'
 
 /**
@@ -26,3 +27,20 @@ const YamlSource = ({ text, format, parseError, onChange, readOnly = false }: {
 )
 
 export default YamlSource
+
+const SOURCE_WIDTH_KEY = 'geenii.flows.sourceWidth'
+const SOURCE_LIMITS: PanelLimits = { min: 280, default: 480, keepFree: 480 }
+
+/** The source next to the graph (split view), resizable; one saved width for the editor and the flow page */
+export const SourceSplitPanel = (props: React.ComponentProps<typeof YamlSource>) => {
+  const [width, setWidth] = usePanelSize(SOURCE_WIDTH_KEY, SOURCE_LIMITS)
+  const ref = React.useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <PanelResizeHandle panelRef={ref} side={'right'} size={width} limits={SOURCE_LIMITS} onSize={setWidth} label={'Resize the source'} />
+      <div ref={ref} className={'min-w-0 shrink-0'} style={{ width }}>
+        <YamlSource {...props} />
+      </div>
+    </>
+  )
+}
