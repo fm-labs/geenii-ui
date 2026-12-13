@@ -146,6 +146,14 @@ describe('flow document edits', () => {
     expect(parse(text).layout).toBeUndefined()
   })
 
+  it('removes a step from a flow without layout or config', () => {
+    let text = editText('steps: [{id: x, processor: echo}, {id: service_call_1, processor: service_call}]\n', 'yaml',
+      (doc) => setStepValue(doc, 'service_call_1', ['config', 'url'], undefined))
+    text = editText(text, 'yaml', (doc) => removeStep(doc, 'service_call_1'))
+    expect(parse(text).steps!.map((s) => s.id)).toEqual(['x'])
+    expect(parse(text).layout).toBeUndefined()
+  })
+
   it('renames a step everywhere', () => {
     const def = parse(TEXT)
     expect(stepUsages(def, 'a')).toEqual(['b: depends_on', 'b: references'])

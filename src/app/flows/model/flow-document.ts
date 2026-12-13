@@ -58,13 +58,19 @@ const requireStep = (doc: Document, id: string): number => {
   return i
 }
 
+/** deleteIn that does nothing when a collection on the path is missing (the yaml lib throws) */
+const deleteInSafe = (doc: Document, path: (string | number)[]) => {
+  const parent = path.length > 1 ? doc.getIn(path.slice(0, -1), true) : doc.contents
+  if (isMap(parent) || isSeq(parent)) doc.deleteIn(path)
+}
+
 const flowNode = (doc: Document, value: unknown) => doc.createNode(value, { flow: true })
 
 /** Set (value !== undefined) or delete a value in a step, e.g. path ['config', 'url'] */
 export const setStepValue = (doc: Document, id: string, path: (string | number)[], value: unknown) => {
   const i = requireStep(doc, id)
   if (value === undefined) {
-    doc.deleteIn(['steps', i, ...path])
+    deleteInSafe(doc, ['steps', i, ...path])
     // no empty `config: {}` left behind
     if (path.length > 1) {
       const parent = doc.getIn(['steps', i, ...path.slice(0, -1)])
@@ -150,7 +156,7 @@ export const removeStep = (doc: Document, id: string) => {
     })
     if (edges.items.length === 0) doc.delete('edges')
   }
-  doc.deleteIn(['layout', id])
+  deleteInSafe(doc, ['layout', id])
   const layout = doc.get('layout')
   if (isMap(layout) && layout.items.length === 0) doc.delete('layout')
 }
