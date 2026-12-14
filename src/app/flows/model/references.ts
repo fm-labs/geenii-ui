@@ -23,7 +23,7 @@ export const referenceRoot = (ref: string): string => ref.split(/[.[]/, 1)[0].tr
 export const isReference = (value: unknown): boolean => typeof value === 'string' && collectReferences(value).size > 0
 
 /** The names that aren't step ids */
-export const RESERVED_ROOTS = new Set(['input', 'vars', 'env', 'secrets', 'services', 'foreach'])
+export const RESERVED_ROOTS = new Set(['input', 'vars', 'env', 'secrets', 'services', 'foreach', 'now'])
 
 /** Step ids a step references in its config, `when` and `foreach` */
 export const stepReferences = (step: FlowStepSpec, stepIds: Set<string>): string[] => {

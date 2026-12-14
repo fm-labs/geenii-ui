@@ -26,7 +26,7 @@ const FlowViewPage = () => {
   const processors = useProcessors()
   const procIndex = React.useMemo(() => processorIndex(processors.data), [processors.data])
   const [tab, setTab] = React.useState<Tab>('graph')
-  const [direction, setDirection] = React.useState<LayoutDirection>('LR')
+  const [direction, setDirection] = React.useState<LayoutDirection>('TB')
   const [selected, setSelected] = React.useState<string | null>(null)
   const runDialog = useRunDialog()
   const file = flow.data

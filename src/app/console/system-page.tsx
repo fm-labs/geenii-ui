@@ -9,6 +9,7 @@ import SchedulerConfigView from '@/app/console/components/scheduler-config-view.
 import ProcessManagerView from '@/app/console/components/process-manager-view.tsx'
 import SupervisorConfigView from '@/app/console/components/supervisor-config-view.tsx'
 import ProcessStatsView from '@/app/console/components/process-stats-view.tsx'
+import AgentmailInboxView from '@/app/console/components/agentmail-inbox-view.tsx'
 
 const SystemPage = () => {
   const { params } = useRoute()
@@ -30,6 +31,8 @@ const SystemPage = () => {
         return <SupervisorConfigView />
       case 'processes':
         return <ProcessManagerView />
+      case 'agentmail':
+        return <AgentmailInboxView />
       default:
         return <div>Section {section} not found</div>
     }

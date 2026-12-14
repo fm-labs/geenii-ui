@@ -112,6 +112,10 @@ export const consoleNavData = {
           title: 'Processes',
           url: '#/console/system/processes',
         },
+        {
+          title: 'Agent mail',
+          url: '#/console/system/agentmail',
+        },
         // {
         //   title: 'Plugins',
         //   url: '#/console/system/plugins',

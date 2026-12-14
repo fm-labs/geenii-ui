@@ -65,7 +65,7 @@ const FlowEditor = ({ name, initialFile, initialText, initialFormat }: {
   const procIndex = React.useMemo(() => processorIndex(processors.data), [processors.data])
   const procList = React.useMemo(() => [...(processors.data ?? [])].sort((a, b) => a.title.localeCompare(b.title)), [processors.data])
   const [view, setView] = React.useState<View>(editor.structural ? 'graph' : 'source')
-  const [direction, setDirection] = React.useState<LayoutDirection>('LR')
+  const [direction, setDirection] = React.useState<LayoutDirection>('TB')
   const [selected, setSelected] = React.useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [notice, setNotice] = React.useState<string | null>(null)

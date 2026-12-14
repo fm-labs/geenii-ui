@@ -61,7 +61,7 @@ const RunPage = () => {
   }
   const [footerHeight, setFooterHeight] = usePanelSize(FOOTER_HEIGHT_KEY, FOOTER_LIMITS)
   const footerRef = React.useRef<HTMLDivElement>(null)
-  const [direction, setDirection] = React.useState<LayoutDirection>('LR')
+  const [direction, setDirection] = React.useState<LayoutDirection>('TB')
   const [actionError, setActionError] = React.useState<unknown>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
   const [rerunOpen, setRerunOpen] = React.useState(false)
