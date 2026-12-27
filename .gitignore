@@ -8,8 +8,6 @@ src-tauri/target/
 public/assets/
 public/apps/
 
-SUMMARY.md
-
 # Logs
 logs
 *.log
